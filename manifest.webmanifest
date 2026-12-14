@@ -1,0 +1,17 @@
+{
+  "name": "لوحة محمد",
+  "short_name": "لوحتي",
+  "description": "طلبات وفلوس ومهام وأفكار في مكان واحد",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f4f1ea",
+  "theme_color": "#0b5d3b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
