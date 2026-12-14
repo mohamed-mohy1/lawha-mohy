@@ -287,8 +287,7 @@
       return '<div class="msg ' + (mine ? 'me' : 'them') + '">' + esc(m.text) +
         '<span class="meta">' + esc(m.from || (mine ? ME : 'إنستنكت')) + ' · ' + esc(m.at) + '</span></div>';
     }).join('') : '<div class="empty">اكتب أول رسالة وأنا هرد عليك.</div>';
-    var box = $('chat-list');
-    setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 60);
+
   }
 
   function renderAll() { renderHome(); renderOrders(); renderCustomers(); renderProducts(); renderTasks(); renderTeam(); renderChat(); }
@@ -301,6 +300,7 @@
       b.classList.toggle('on', b.getAttribute('data-view') === v);
     });
     window.scrollTo(0, 0);
+    if (v === 'chat') setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 80);
   }
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-view]');
