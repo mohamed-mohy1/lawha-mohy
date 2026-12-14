@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -47,6 +47,14 @@
   <section class="view" id="view-home" hidden>
     <div class="brief" id="brief"></div>
     <div class="stats" id="stats"></div>
+    <div class="sec-head"><h2>التوصيلات</h2></div>
+    <div id="links">
+      <div class="conn"><div><b>شيت حراء</b><div class="sub">بيقرا ويكتب على طول</div></div><span class="st ok">متصل</span></div>
+      <div class="conn"><div><b>جيت هاب (الاستضافة)</b><div class="sub">اللوحة مستضافة على حسابك</div></div><span class="st ok">متصل</span></div>
+      <div class="conn"><div><b>واتساب بزنس</b><div class="sub">محتاج حساب WhatsApp Business API ورقم مخصص</div></div><span class="st off">غير متصل</span></div>
+      <div class="conn"><div><b>شركات الشحن</b><div class="sub">محتاج اتفاقية مع شركة شحن وواجهة API</div></div><span class="st off">غير متصل</span></div>
+      <div class="conn"><div><b>المساعد الذكي</b><div class="sub">محتاج مفتاح API (مدفوع)</div></div><span class="st off">غير متصل</span></div>
+    </div>
     <div class="sec-head"><h2>آخر الحركة</h2></div>
     <div id="recent"></div>
   </section>
@@ -166,6 +174,6 @@
 <iframe name="wpost" id="wpost" style="display:none" title="w"></iframe>
 <div class="toast" id="toast" hidden></div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
