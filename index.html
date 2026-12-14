@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5d3b">
+<meta name="theme-color" content="#0b4a30">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -21,130 +21,151 @@
       <h1>لوحة محمد</h1>
       <p id="today" class="sub">—</p>
     </div>
-    <div class="logo" aria-hidden="true">ح</div>
+    <div class="logo3d" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="46" height="46">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1a8f5d"/><stop offset="1" stop-color="#07351f"/>
+          </linearGradient>
+          <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f7e3b6"/><stop offset="1" stop-color="#c79a3d"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#g1)"/>
+        <rect x="2" y="2" width="60" height="30" rx="18" fill="#ffffff" opacity=".10"/>
+        <path d="M32 14c-8 0-14 6-14 14v22h28V28c0-8-6-14-14-14z" fill="none" stroke="url(#g2)" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M32 26v24" stroke="url(#g2)" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
+      </svg>
+    </div>
   </div>
 </header>
 
 <main id="main">
+  <div id="loading" class="empty">بجيب بياناتك من الشيت…</div>
 
   <!-- الرئيسية -->
-  <section class="view" id="view-home">
+  <section class="view" id="view-home" hidden>
+    <div class="brief" id="brief"></div>
     <div class="stats" id="stats"></div>
-
-    <div class="card mini" id="mini-orders"></div>
-
-    <div class="sec-head">
-      <h2>آخر الحركات</h2>
-      <a class="link" id="sheet-link" href="#" target="_blank" rel="noopener">الشيت</a>
-    </div>
-    <div class="list" id="tx-list"></div>
-    <p class="hint">الأرقام دي من شيت حراء، بتتحدّث لما نسجّل فيه.</p>
+    <div class="sec-head"><h2>آخر الحركة</h2></div>
+    <div id="recent"></div>
   </section>
 
   <!-- الطلبات -->
   <section class="view" id="view-orders" hidden>
-    <div class="sec-head">
-      <h2>الطلبات</h2>
-      <span class="count" id="orders-count"></span>
-    </div>
+    <div class="sec-head"><h2>الطلبات</h2><span class="count" id="orders-count"></span></div>
     <div id="orders-list"></div>
     <button class="btn-main" id="add-order">+ أوردر جديد</button>
-    <p class="hint">الأوردرات اللي تضيفها هنا محفوظة على موبايلك. ابعتلي نسخة وأنا أسجلها في الشيت.</p>
+  </section>
+
+  <!-- العملاء -->
+  <section class="view" id="view-customers" hidden>
+    <div class="sec-head"><h2>العملاء</h2><span class="count" id="customers-count"></span></div>
+    <div id="customers-list"></div>
+  </section>
+
+  <!-- المخزون -->
+  <section class="view" id="view-products" hidden>
+    <div class="sec-head"><h2>المخزون</h2><span class="count" id="products-count"></span></div>
+    <div id="products-list"></div>
+    <button class="btn-main" id="add-product">+ منتج جديد</button>
   </section>
 
   <!-- المهام -->
   <section class="view" id="view-tasks" hidden>
-    <div class="sec-head">
-      <h2>المهام</h2>
-      <span class="count" id="tasks-count"></span>
-    </div>
+    <div class="sec-head"><h2>المهام</h2><span class="count" id="tasks-count"></span></div>
     <form class="add-row" id="task-form">
       <input id="task-input" type="text" placeholder="مهمة جديدة…" autocomplete="off">
       <button type="submit" aria-label="إضافة">+</button>
     </form>
     <div id="tasks-list"></div>
-    <p class="hint">المهام محفوظة على موبايلك، بتفضل موجودة لما تقفل الصفحة وتفتحها تاني.</p>
   </section>
-
-  <!-- الأفكار -->
-  <section class="view" id="view-ideas" hidden>
-    <div class="sec-head">
-      <h2>الأفكار</h2>
-      <span class="count" id="ideas-count"></span>
-    </div>
-    <form class="add-row" id="idea-form">
-      <input id="idea-input" type="text" placeholder="فكرة جديدة…" autocomplete="off">
-      <button type="submit" aria-label="إضافة">+</button>
-    </form>
-    <div id="ideas-list"></div>
-    <p class="hint">اكتب أي فكرة بتيجي في دماغك بسرعة، وارجع لها بعدين.</p>
-  </section>
-
 </main>
 
 <nav class="tabs" id="tabs">
   <button data-view="home" class="on">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
     <span>الرئيسية</span>
   </button>
   <button data-view="orders">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
     <span>الطلبات</span>
   </button>
-  <button data-view="tasks">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 16h2v2H4zm4 0h12v2H8z"/></svg>
-    <span>المهام</span>
+  <button data-view="customers">
+    <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 4.5V21h14v-2.5C19 16 16 14 12 14z"/></svg>
+    <span>العملاء</span>
   </button>
-  <button data-view="ideas">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg>
-    <span>الأفكار</span>
+  <button data-view="products">
+    <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM12 3v18M3 7l9 4 9-4"/></svg>
+    <span>المخزون</span>
+  </button>
+  <button data-view="tasks">
+    <svg viewBox="0 0 24 24"><path d="M4 6h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zM4 16h2v2H4zm4 0h12v2H8z"/></svg>
+    <span>المهام</span>
   </button>
 </nav>
 
-<!-- شاشة إضافة أوردر -->
+<!-- شاشة أوردر جديد -->
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-bg" data-close="1"></div>
   <form class="sheet-body" id="order-form">
-    <div class="sheet-head">
-      <h2>أوردر جديد</h2>
-      <button type="button" class="x" data-close="1" aria-label="إغلاق">✕</button>
-    </div>
-
-    <label>اسم العميل
-      <input name="customer" type="text" required autocomplete="off" placeholder="مثال: رحمة كامل">
-    </label>
-    <label>المنطقة
-      <input name="area" type="text" autocomplete="off" placeholder="مثال: التجمع الثالث">
-    </label>
-    <label>المنتج واللون
-      <input name="product" type="text" autocomplete="off" placeholder="طقم كامل — أزرق">
-    </label>
-
+    <div class="sheet-head"><h2>أوردر جديد</h2><button type="button" class="x" data-close="1">✕</button></div>
+    <label>اسم العميل<input name="customer" required autocomplete="off" placeholder="رحمة كامل"></label>
+    <label>الموبايل<input name="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01…"></label>
+    <label>المنطقة<input name="area" autocomplete="off" placeholder="التجمع الثالث"></label>
+    <label>العنوان بالتفصيل<input name="address" autocomplete="off" placeholder="شارع، عمارة، شقة"></label>
+    <label>المنتج واللون<input name="product" autocomplete="off" placeholder="طقم كامل — أزرق"></label>
     <div class="two">
-      <label>الإجمالي
-        <input name="total" type="number" inputmode="numeric" min="0" step="1" required placeholder="649">
-      </label>
-      <label>المدفوع
-        <input name="paid" type="number" inputmode="numeric" min="0" step="1" placeholder="0">
-      </label>
+      <label>الإجمالي<input name="total" type="number" inputmode="numeric" required placeholder="649"></label>
+      <label>المدفوع<input name="paid" type="number" inputmode="numeric" placeholder="0"></label>
     </div>
-
-    <label>رقم الموبايل (اختياري)
-      <input name="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01…">
-    </label>
-    <label>ملاحظات
-      <input name="note" type="text" autocomplete="off" placeholder="أي حاجة تفتكرها">
-    </label>
-
-    <div class="remaining-line">الباقي: <strong id="form-remaining">0</strong> ج.م</div>
-
-    <button class="btn-main" type="submit">حفظ الأوردر</button>
+    <div class="two">
+      <label>الشحن للعميل<input name="shipping" type="number" inputmode="numeric" placeholder="0"></label>
+      <label>خصم<input name="discount" type="number" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <div class="sheet-sub">التكلفة (اختياري — بتحسب الربح)</div>
+    <div class="two">
+      <label>تكلفة المنتج<input name="cost" type="number" inputmode="numeric" placeholder="365"></label>
+      <label>تغليف<input name="packing" type="number" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <div class="two">
+      <label>قماش<input name="fabric" type="number" inputmode="numeric" placeholder="0"></label>
+      <label>شحن عليّا<input name="shipCost" type="number" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <label>إعلان (نصيب الأوردر)<input name="adCost" type="number" inputmode="numeric" placeholder="0"></label>
+    <div class="remaining-line">الربح المتوقع: <strong id="form-profit">0</strong> ج.م</div>
+    <button class="btn-main" type="submit">حفظ في الشيت</button>
   </form>
 </div>
 
+<!-- شاشة تفاصيل الأوردر -->
+<div class="sheet" id="detail" hidden>
+  <div class="sheet-bg" data-close="2"></div>
+  <div class="sheet-body" id="detail-body"></div>
+</div>
+
+<!-- شاشة منتج جديد -->
+<div class="sheet" id="psheet" hidden>
+  <div class="sheet-bg" data-close="3"></div>
+  <form class="sheet-body" id="product-form">
+    <div class="sheet-head"><h2>منتج جديد</h2><button type="button" class="x" data-close="3">✕</button></div>
+    <label>المنتج<input name="name" required autocomplete="off" placeholder="طقم كامل"></label>
+    <label>اللون<input name="color" autocomplete="off" placeholder="أزرق"></label>
+    <div class="two">
+      <label>سعر البيع<input name="price" type="number" inputmode="numeric" placeholder="649"></label>
+      <label>سعر التكلفة<input name="cost" type="number" inputmode="numeric" placeholder="365"></label>
+    </div>
+    <div class="two">
+      <label>الكمية<input name="stock" type="number" inputmode="numeric" placeholder="0"></label>
+      <label>حد التنبيه<input name="min" type="number" inputmode="numeric" placeholder="2"></label>
+    </div>
+    <button class="btn-main" type="submit">حفظ في الشيت</button>
+  </form>
+</div>
+
+<iframe name="wpost" id="wpost" style="display:none" title="w"></iframe>
 <div class="toast" id="toast" hidden></div>
 
-<script src="data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
