@@ -368,3 +368,10 @@ main{max-width:640px;margin:0 auto;padding:0 var(--pad) 10px}
 
 /* ===== إخفاء سكرول البانر ===== */
 ::-webkit-scrollbar{width:0;height:0}
+
+/* ===== ضبط العربية: ممنوع letter-spacing على الحروف المتصلة ===== */
+.eyebrow,.brief h2,.brief .lead,.split .k,.brand-sub,.sec-head .count,.order-id,.chip,
+.onum .k,.sheet-sub,.d-sec,.d-box .k,.prod .qty .l,.item .tag,.tx .d,.ev .at,.msg .meta,
+.hint,.wa-note,.tabs button,.status-row button,.remaining-line{letter-spacing:normal}
+.logo{border-radius:11px}
+.big{font-size:clamp(52px,16vw,72px)}

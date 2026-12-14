@@ -14,6 +14,8 @@
     return isNaN(n) ? 0 : n;
   }
   function fmt(n) { return Math.round(num(n)).toLocaleString('en-US'); }
+  function neg(x){ return '<bdi dir="ltr">' + String(x).replace('-', '\u2212') + '</bdi>'; }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -92,9 +94,9 @@
     var waiting = ST.orders.filter(function (o) { return String(o.status) === 'لم يتم الشحن'; });
     $('hero').innerHTML =
       '<div class="eyebrow">صافي الربح المتوقع</div>' +
-      '<div class="big">' + fmt(m.profit) + '<small> ج.م</small></div>' +
+      '<div class="big"><bdi dir="ltr">' + fmt(m.profit).replace('-', '\u2212') + '</bdi><small> ج.م</small></div>' +
       '<div class="sub">' + (ST.orders.length
-        ? 'أرباح الأوردرات ' + fmt(m.contribution) + ' − إعلان ' + fmt(m.ads) + ' = ' + fmt(m.profit) + ' ج.م'
+        ? 'أرباح الأوردرات ' + fmt(m.contribution) + ' − إعلان ' + fmt(m.ads) + ' = ' + fmt(m.profit).replace('-', '\u2212') + ' ج.م'
         : 'لسه مفيش أوردرات') + '</div>' +
       '<div class="split">' +
       '<div><div class="k">مبيعات</div><div class="v">' + fmt(m.sales) + '</div></div>' +
@@ -152,8 +154,8 @@
         '<div class="order-sub">' + esc(o.product) + '</div>' +
         '<div class="order-nums">' +
         '<div class="onum"><span class="k">الإجمالي</span><div class="v">' + fmt(o.total) + '<small> ج.م</small></div></div>' +
-        '<div class="onum rest"><span class="k">الباقي</span><div class="v">' + fmt(o.remaining) + '<small> ج.م</small></div></div>' +
-        '<div class="onum profit ' + (c.profit < 0 ? 'loss' : '') + '"><span class="k">الربح</span><div class="v">' + fmt(c.profit) + '<small> ج.م</small></div></div>' +
+        '<div class="onum rest"><span class="k">الباقي</span><div class="v">' + neg(fmt(o.remaining)) + '<small> ج.م</small></div></div>' +
+        '<div class="onum profit ' + (c.profit < 0 ? 'loss' : '') + '"><span class="k">الربح</span><div class="v">' + neg(fmt(c.profit)) + '<small> ج.م</small></div></div>' +
         '</div></div>';
     }).join('') : '<div class="empty">مفيش أوردرات.</div>';
   }
@@ -193,7 +195,7 @@
       '<div class="d-grid">' +
       '<div class="d-box"><span class="k">الإجمالي</span><div class="v">' + fmt(o.total) + ' ج.م</div></div>' +
       '<div class="d-box"><span class="k">المدفوع</span><div class="v">' + fmt(o.paid) + ' ج.م</div></div>' +
-      '<div class="d-box neg"><span class="k">الباقي</span><div class="v">' + fmt(o.remaining) + ' ج.م</div></div>' +
+      '<div class="d-box neg"><span class="k">الباقي</span><div class="v">' + neg(fmt(o.remaining)) + ' ج.م</div></div>' +
       '<div class="d-box"><span class="k">الشحن للعميل</span><div class="v">' + fmt(o.shipping) + ' ج.م</div></div>' +
       '</div>' +
       '<div class="d-sec">حساب الربح</div>' +
@@ -203,7 +205,7 @@
       '<div class="d-box"><span class="k">منتج</span><div class="v">' + fmt(o.cost) + '</div></div>' +
       '<div class="d-box"><span class="k">إعلان (على البيزنس)</span><div class="v">' + fmt(o.adCost) + '</div></div>' +
       '<div class="d-box"><span class="k">تغليف</span><div class="v">' + fmt(o.packing) + '</div></div>' +
-      '<div class="d-box ' + (c.profit < 0 ? 'neg' : 'pos') + '"><span class="k">الربح</span><div class="v">' + fmt(c.profit) + '</div></div>' +
+      '<div class="d-box ' + (c.profit < 0 ? 'neg' : 'pos') + '"><span class="k">الربح</span><div class="v">' + neg(fmt(c.profit)) + '</div></div>' +
       '</div>' +
       '<div class="wa-row"><a class="wa" id="wa-btn" href="#">واتساب العميل</a>' +
       '<div class="wa-note">الرسالة بتفتح على رقمك 01555933869. ردود العميل بتوصلك على واتساب، مش جوه الأبلكيشن.</div></div>' +
