@@ -49,6 +49,7 @@
       ready = true;
       $('loading').hidden = true;
       renderAll();
+      show('home');
       if (done) done();
     };
     s.src = API + '?key=' + encodeURIComponent(KEY) + '&callback=' + name + '&t=' + Date.now();
