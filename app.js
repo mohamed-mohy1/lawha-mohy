@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://script.google.com/macros/s/AKfycby5-SMPhztKjgmbUzV9ebRSxyKpkZ-Ozjb8oTBLp2TkmLgbG6Er9kwA8EN55Nd1_r30-w/exec';
+  var API = 'https://script.google.com/macros/s/AKfycbxDN57TjueooHldR-vgSIOBSOH71zq62YvjmqwFWq__5r3iRmcIyThkvszVKl2eEFY1uA/exec';
   var WA = '201555933869';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
   var KEY = '';
@@ -85,19 +85,31 @@
       contribution += c.profit;
       ads += c.ad;
     });
-    return { sales: sales, collected: collected, due: due, contribution: contribution, ads: ads, profit: contribution - ads };
+    var ex = ST.expenses || null;
+    var bizAds = (ex && num(ex.ads) > 0) ? num(ex.ads) : ads;
+    var fuel = ex ? num(ex.fuel) : 0;
+    var other = ex ? num(ex.other) : 0;
+    var inventory = ex ? num(ex.inventory) : 0;
+    var spend = bizAds + fuel + other;
+    return { sales: sales, collected: collected, due: due, contribution: contribution,
+             ads: bizAds, fuel: fuel, other: other, inventory: inventory, spend: spend,
+             profit: contribution - spend };
   }
 
   /* الرئيسية */
   function renderHome() {
     var m = money();
     var waiting = ST.orders.filter(function (o) { return String(o.status) === 'لم يتم الشحن'; });
+    var line = 'أرباح الأوردرات ' + fmt(m.contribution);
+    if (m.ads) line += ' − إعلان ' + fmt(m.ads);
+    if (m.fuel) line += ' − بنزين ' + fmt(m.fuel);
+    if (m.other) line += ' − مصاريف ' + fmt(m.other);
+    line += ' = ' + fmt(m.profit).replace('-', '\u2212') + ' ج.م';
     $('hero').innerHTML =
-      '<div class="eyebrow">صافي الربح المتوقع</div>' +
+      '<div class="eyebrow">الربح بعد كل المصاريف</div>' +
       '<div class="big"><bdi dir="ltr">' + fmt(m.profit).replace('-', '\u2212') + '</bdi><small> ج.م</small></div>' +
-      '<div class="sub">' + (ST.orders.length
-        ? 'أرباح الأوردرات ' + fmt(m.contribution) + ' − إعلان ' + fmt(m.ads) + ' = ' + fmt(m.profit).replace('-', '\u2212') + ' ج.م'
-        : 'لسه مفيش أوردرات') + '</div>' +
+      '<div class="sub">' + (ST.orders.length ? line : 'لسه مفيش أوردرات') + '</div>' +
+      (m.inventory ? '<div class="sub2">مخزون اتدفع ' + fmt(m.inventory) + ' ج.م — بضاعة، مش مصروف</div>' : '') +
       '<div class="split">' +
       '<div><div class="k">مبيعات</div><div class="v">' + fmt(m.sales) + '</div></div>' +
       '<div><div class="k">محصّل</div><div class="v">' + fmt(m.collected) + '</div></div>' +
