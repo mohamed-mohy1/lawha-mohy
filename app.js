@@ -2,11 +2,11 @@
   'use strict';
 
   var API = 'https://script.google.com/macros/s/AKfycby5-SMPhztKjgmbUzV9ebRSxyKpkZ-Ozjb8oTBLp2TkmLgbG6Er9kwA8EN55Nd1_r30-w/exec';
-  var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], serverTime: '' };
+  var WA = '201555933869';
+  var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
   var KEY = '';
-  var ready = false;
+  var ME = 'محمد';
 
-  /* ---------- أدوات ---------- */
   function $(id) { return document.getElementById(id); }
   function num(v) {
     if (v === '' || v === null || v === undefined) return 0;
@@ -22,7 +22,7 @@
   var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   function todayAr() {
     var d = new Date(), days = ['الأحد','الاتنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-    return days[d.getDay()] + '، ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    return days[d.getDay()] + '، ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
   }
   function daysSince(dmy) {
     var p = String(dmy || '').split('/');
@@ -31,33 +31,30 @@
     if (isNaN(d.getTime())) return 0;
     return Math.floor((Date.now() - d.getTime()) / 86400000);
   }
-  var toastTimer;
-  function toast(msg) {
-    var t = $('toast'); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3000);
+  var tt;
+  function toast(m) {
+    var t = $('toast'); t.textContent = m; t.hidden = false;
+    clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 3200);
   }
 
-  /* ---------- الشبكة ---------- */
+  /* شبكة */
   function load(done) {
     var s = document.createElement('script');
     var name = 'cb' + Date.now();
     window[name] = function (r) {
       delete window[name];
       if (s.parentNode) s.parentNode.removeChild(s);
-      if (!r || !r.ok) { toast('مش قادر أجيب البيانات: ' + ((r && r.error) || 'خطأ')); return; }
+      if (!r || !r.ok) { toast('مش قادر أجيب البيانات'); return; }
       ST = r.data;
-      ready = true;
       $('loading').hidden = true;
       renderAll();
       show('home');
       if (done) done();
     };
     s.src = API + '?key=' + encodeURIComponent(KEY) + '&callback=' + name + '&t=' + Date.now();
-    s.onerror = function () { toast('مفيش نت — جرّب تاني'); };
     document.body.appendChild(s);
   }
-
-  function write(action, payload) {
+  function write(action, payload, msg) {
     var data = { action: action, key: KEY };
     for (var k in payload) data[k] = payload[k];
     var f = document.createElement('form');
@@ -66,59 +63,55 @@
     i.type = 'hidden'; i.name = 'payload'; i.value = JSON.stringify(data);
     f.appendChild(i); document.body.appendChild(f); f.submit();
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1500);
-    toast('بيتحفظ في الشيت…');
+    toast(msg || 'بيتحفظ في الشيت…');
     setTimeout(function () { load(); }, 2600);
   }
 
-  /* ---------- حسابات ---------- */
+  /* حساب */
   function calc(o) {
     var revenue = num(o.total) - num(o.shipping) - num(o.discount);
     var cost = num(o.cost) + num(o.packing) + num(o.fabric) + num(o.shipCost) + num(o.adCost);
     return { revenue: revenue, cost: cost, profit: revenue - cost };
   }
-  function ordersSorted() {
-    return ST.orders.slice().sort(function (a, b) { return num(b.id) - num(a.id); });
-  }
+  function ordersSorted() { return ST.orders.slice().sort(function (a, b) { return num(b.id) - num(a.id); }); }
   function money() {
-    var sales = 0, collected = 0, due = 0, profit = 0, costs = 0;
+    var sales = 0, collected = 0, due = 0, profit = 0;
     ST.orders.forEach(function (o) {
       sales += num(o.total) - num(o.shipping);
-      collected += num(o.paid);
-      due += num(o.remaining);
-      var c = calc(o);
-      profit += c.profit;
-      costs += c.cost;
+      collected += num(o.paid); due += num(o.remaining);
+      profit += calc(o).profit;
     });
-    return { sales: sales, collected: collected, due: due, profit: profit, costs: costs };
+    return { sales: sales, collected: collected, due: due, profit: profit };
   }
 
-  /* ---------- البريفينج ---------- */
-  function renderBrief() {
-    var items = [];
+  /* الرئيسية */
+  function renderHome() {
+    var m = money();
     var waiting = ST.orders.filter(function (o) { return String(o.status) === 'لم يتم الشحن'; });
-    if (waiting.length) {
-      items.push({ c: 'g', t: waiting.length + ' أوردر مستني شحن', s: waiting.map(function (o) { return o.customer; }).slice(0, 3).join('، ') });
-    }
+    $('hero').innerHTML =
+      '<div class="eyebrow">صافي الربح المتوقع</div>' +
+      '<div class="big">' + fmt(m.profit) + '<small> ج.م</small></div>' +
+      '<div class="sub">' + (ST.orders.length ? 'من ' + ST.orders.length + ' أوردر مسجلين' : 'لسه مفيش أوردرات') + '</div>' +
+      '<div class="split">' +
+      '<div><div class="k">مبيعات</div><div class="v">' + fmt(m.sales) + '</div></div>' +
+      '<div><div class="k">محصّل</div><div class="v">' + fmt(m.collected) + '</div></div>' +
+      '<div><div class="k">عند العملاء</div><div class="v">' + fmt(m.due) + '</div></div>' +
+      '</div>';
+
+    var items = [];
+    if (waiting.length) items.push({ c: '', t: waiting.length + ' أوردر مستني شحن', s: waiting.map(function (o) { return o.customer; }).slice(0, 3).join('، ') });
     var late = waiting.filter(function (o) { return daysSince(o.date) >= 3; });
-    if (late.length) {
-      items.push({ c: 'r', t: late.length + ' منهم بقالهم ' + Math.max.apply(null, late.map(function (o) { return daysSince(o.date); })) + ' يوم', s: 'اتأخر شحنهم، ابدأ بيهم' });
-    }
-    var due = 0;
-    ST.orders.forEach(function (o) { due += num(o.remaining); });
-    if (due > 0) items.push({ c: 'y', t: 'فلوس عند العملاء: ' + fmt(due) + ' ج.م', s: 'هتتحصّل عند التسليم' });
-
+    if (late.length) items.push({ c: 'r', t: late.length + ' منهم متأخر ' + Math.max.apply(null, late.map(function (o) { return daysSince(o.date); })) + ' يوم', s: 'ابدأ بيهم النهاردة' });
+    if (m.due > 0) items.push({ c: '', t: 'فلوس عند العملاء ' + fmt(m.due) + ' ج.م', s: 'هتتحصّل عند التسليم' });
     var low = ST.products.filter(function (p) { return String(p.stock) !== '' && num(p.stock) <= num(p.min || 2); });
-    if (low.length) {
-      items.push({ c: 'y', t: 'مخزون قليل: ' + low.length + ' منتج', s: low.map(function (p) { return p.name + (p.color ? ' ' + p.color : ''); }).join('، ') });
-    }
-    var openTasks = ST.tasks.filter(function (t) { return String(t.status) !== 'خلصت'; });
-    if (openTasks.length) items.push({ c: 'g', t: openTasks.length + ' مهمة مفتوحة', s: openTasks[0].text });
+    if (low.length) items.push({ c: '', t: 'مخزون قليل: ' + low.length + ' منتج', s: low.map(function (p) { return p.name + (p.color ? ' ' + p.color : ''); }).join('، ') });
+    var openT = ST.tasks.filter(function (t) { return String(t.status) !== 'خلصت'; });
+    if (openT.length) items.push({ c: '', t: openT.length + ' مهمة مفتوحة', s: openT[0].text });
 
-    var html = '<h2>صباح الخير يا محمد</h2>';
-    if (!items.length) {
-      html += '<p class="none">مفيش حاجة مستنياك النهاردة — كل الأوردرات ماشية والمخزون تمام.</p>';
-    } else {
-      html += '<p class="lead">دي الحاجات اللي محتاجة منك النهاردة:</p><ul>';
+    var html = '<h2>النهاردة</h2>';
+    if (!items.length) html += '<p class="none">مفيش حاجة مستنياك — كله ماشي تمام.</p>';
+    else {
+      html += '<p class="lead">اللي محتاج منك وقفة:</p><ul>';
       items.forEach(function (i) {
         html += '<li><span class="dot ' + i.c + '">!</span><div><b>' + esc(i.t) + '</b>' +
           (i.s ? '<div class="order-sub">' + esc(i.s) + '</div>' : '') + '</div></li>';
@@ -126,30 +119,18 @@
       html += '</ul>';
     }
     $('brief').innerHTML = html;
-  }
 
-  /* ---------- الرئيسية ---------- */
-  function renderHome() {
-    renderBrief();
-    var m = money();
-    var stats = [
-      { k: 'مبيعات (بدون شحن)', v: m.sales, c: 'green' },
-      { k: 'المحصّل', v: m.collected, c: '' },
-      { k: 'عند العملاء', v: m.due, c: m.due > 0 ? 'gold' : '' },
-      { k: 'صافي الربح المتوقع', v: m.profit, c: m.profit < 0 ? 'warn' : 'green' }
-    ];
-    $('stats').innerHTML = stats.map(function (s) {
-      return '<div class="stat ' + s.c + '"><span class="k">' + s.k + '</span><div class="v">' + fmt(s.v) + '<small>ج.م</small></div></div>';
-    }).join('');
+    $('quick').innerHTML =
+      '<button data-go="customers">العملاء (' + ST.customers.length + ')</button>' +
+      '<button data-go="tasks">المهام (' + ST.tasks.filter(function (t) { return String(t.status) !== 'خلصت'; }).length + ')</button>';
 
-    var tl = ST.timeline.slice().reverse().slice(0, 6);
+    var tl = ST.timeline.slice().reverse().slice(0, 5);
     $('recent').innerHTML = tl.length ? tl.map(function (e) {
-      return '<div class="tx"><div><div class="t">' + esc(e.status) + '</div>' +
-        '<div class="d">أوردر ' + esc(e.order) + ' · ' + esc(e.at) + '</div></div></div>';
-    }).join('') : '<div class="empty">لسه مفيش حركة مسجلة.</div>';
+      return '<div class="tx"><div><div class="t">' + esc(e.status) + '</div><div class="d">أوردر ' + esc(e.order) + ' · ' + esc(e.at) + '</div></div></div>';
+    }).join('') : '<div class="empty">لسه مفيش حركة.</div>';
   }
 
-  /* ---------- الطلبات ---------- */
+  /* الطلبات */
   function statusClass(s) {
     if (s === 'اتسلّم') return 'done';
     if (s === 'اتشحن') return 'sent';
@@ -158,8 +139,7 @@
   function renderOrders() {
     var list = ordersSorted();
     $('orders-count').textContent = list.length + ' أوردر';
-    if (!list.length) { $('orders-list').innerHTML = '<div class="empty">مفيش أوردرات لسه.</div>'; return; }
-    $('orders-list').innerHTML = list.map(function (o) {
+    $('orders-list').innerHTML = list.length ? list.map(function (o) {
       var c = calc(o);
       return '<div class="order" data-id="' + esc(o.id) + '">' +
         '<div class="order-top"><span class="order-id">أوردر #' + esc(o.id) + ' · ' + esc(o.date) + '</span>' +
@@ -171,24 +151,23 @@
         '<div class="onum rest"><span class="k">الباقي</span><div class="v">' + fmt(o.remaining) + '<small> ج.م</small></div></div>' +
         '<div class="onum profit ' + (c.profit < 0 ? 'loss' : '') + '"><span class="k">الربح</span><div class="v">' + fmt(c.profit) + '<small> ج.م</small></div></div>' +
         '</div></div>';
-    }).join('');
+    }).join('') : '<div class="empty">مفيش أوردرات.</div>';
   }
 
-  function loadContact(id) {
+  function waMessage(o) {
+    var n = o.customer || '';
+    if (String(o.status) === 'اتسلّم') return 'أهلاً ' + n + '، أتمنى طقم حراء يكون عجبك. لو في أي حاجة كلمني وأنا أظبطها.';
+    if (String(o.status) === 'اتشحن') return 'أهلاً ' + n + '، أوردرك من حراء اتحرك مع شركة الشحن وهيوصلك قريب. لو محتاج أي حاجة أنا معاك.';
+    return 'أهلاً ' + n + '، أوردرك من حراء اتسجل وبيتجهز دلوقتي. هبلغك أول ما يطلع للشحن إن شاء الله.';
+  }
+
+  function loadContact(id, cb) {
     var s = document.createElement('script');
     var name = 'oc' + Date.now();
     window[name] = function (r) {
       delete window[name];
       if (s.parentNode) s.parentNode.removeChild(s);
-      var box = document.getElementById('contact-box');
-      if (!box) return;
-      if (!r || !r.ok) { box.innerHTML = '<div class="empty">مش قادر أجيب بيانات التواصل دلوقتي.</div>'; return; }
-      var d = r.data || {};
-      box.innerHTML = '<div class="d-sec">بيانات التواصل</div><div class="d-grid">' +
-        '<div class="d-box"><span class="k">الموبايل</span><div class="v" style="font-size:14px">' + esc(d.phone || '—') + '</div></div>' +
-        '<div class="d-box" style="grid-column:1/-1"><span class="k">العنوان</span><div class="v" style="font-size:13px;font-weight:600">' + esc(d.address || '—') + '</div></div></div>' +
-        (d.phone ? '<a class="btn-main" style="text-align:center;text-decoration:none;display:block" href="tel:' +
-          esc(String(d.phone).split('/')[0].replace(/\s/g, '')) + '">اتصل بالعميل</a>' : '');
+      cb(r && r.ok ? r.data : null);
     };
     s.src = API + '?key=' + encodeURIComponent(KEY) + '&action=order&id=' + encodeURIComponent(id) + '&callback=' + name + '&t=' + Date.now();
     document.body.appendChild(s);
@@ -201,14 +180,12 @@
     var c = calc(o);
     var evs = ST.timeline.filter(function (e) { return String(e.order) === String(o.id); });
     var html = '<div class="sheet-head"><h2>أوردر #' + esc(o.id) + '</h2><button type="button" class="x" data-close="2">✕</button></div>' +
-      '<div class="d-head"><div><div class="d-name">' + esc(o.customer) + '</div>' +
-      '<div class="d-sub">' + esc(o.product) + '</div>' +
-      '<div class="d-sub">' + esc(o.area || '') + '</div></div></div>' +
-      '<div id="contact-box"></div>' +
+      '<div class="d-head"><div><div class="d-name">' + esc(o.customer) + '</div><div class="d-sub">' + esc(o.product) + '</div></div></div>' +
       '<div class="status-row">' +
       ['لم يتم الشحن', 'اتشحن', 'اتسلّم'].map(function (s) {
         return '<button data-status="' + s + '" data-id="' + esc(o.id) + '" class="' + (o.status === s ? 'on' : '') + '">' + s + '</button>';
       }).join('') + '</div>' +
+      '<div id="contact-box"></div>' +
       '<div class="d-grid">' +
       '<div class="d-box"><span class="k">الإجمالي</span><div class="v">' + fmt(o.total) + ' ج.م</div></div>' +
       '<div class="d-box"><span class="k">المدفوع</span><div class="v">' + fmt(o.paid) + ' ج.م</div></div>' +
@@ -217,37 +194,50 @@
       '</div>' +
       '<div class="d-sec">حساب الربح</div>' +
       '<div class="d-grid">' +
-      '<div class="d-box"><span class="k">الصافي بعد الشحن والخصم</span><div class="v">' + fmt(c.revenue) + '</div></div>' +
+      '<div class="d-box"><span class="k">الصافي</span><div class="v">' + fmt(c.revenue) + '</div></div>' +
       '<div class="d-box neg"><span class="k">التكلفة</span><div class="v">' + fmt(c.cost) + '</div></div>' +
       '<div class="d-box"><span class="k">منتج</span><div class="v">' + fmt(o.cost) + '</div></div>' +
-      '<div class="d-box"><span class="k">تغليف</span><div class="v">' + fmt(o.packing) + '</div></div>' +
-      '<div class="d-box"><span class="k">قماش</span><div class="v">' + fmt(o.fabric) + '</div></div>' +
-      '<div class="d-box"><span class="k">شحن عليّا</span><div class="v">' + fmt(o.shipCost) + '</div></div>' +
       '<div class="d-box"><span class="k">إعلان</span><div class="v">' + fmt(o.adCost) + '</div></div>' +
+      '<div class="d-box"><span class="k">تغليف</span><div class="v">' + fmt(o.packing) + '</div></div>' +
       '<div class="d-box ' + (c.profit < 0 ? 'neg' : 'pos') + '"><span class="k">الربح</span><div class="v">' + fmt(c.profit) + '</div></div>' +
       '</div>' +
+      '<div class="wa-row"><a class="wa" id="wa-btn" href="#">واتساب العميل</a>' +
+      '<div class="wa-note">الرسالة بتفتح على رقمك 01555933869. ردود العميل بتوصلك على واتساب، مش جوه الأبلكيشن.</div></div>' +
       '<div class="d-sec">التايم لاين</div>' +
       (evs.length ? '<div class="tl">' + evs.map(function (e) {
         return '<div class="ev">' + esc(e.status) + '<span class="at">' + esc(e.at) + (e.note ? ' · ' + esc(e.note) : '') + '</span></div>';
-      }).join('') + '</div>' : '<div class="empty">مفيش حركة مسجلة على الأوردر ده.</div>');
+      }).join('') + '</div>' : '<div class="empty">مفيش حركة على الأوردر ده.</div>');
 
     $('detail-body').innerHTML = html;
     $('detail').hidden = false;
-    loadContact(o.id);
+    var wa = $('wa-btn');
+    wa.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(waMessage(o));
+
+    loadContact(o.id, function (d) {
+      var box = document.getElementById('contact-box');
+      if (!box) return;
+      if (!d) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="d-sec">بيانات التواصل</div><div class="d-grid">' +
+        '<div class="d-box"><span class="k">الموبايل</span><div class="v" style="font-size:14px">' + esc(d.phone || '—') + '</div></div>' +
+        '<div class="d-box" style="grid-column:1/-1"><span class="k">العنوان</span><div class="v" style="font-size:13px;font-weight:600">' + esc(d.address || '—') + '</div></div></div>' +
+        (d.phone ? '<a class="btn-ghost" style="text-align:center;text-decoration:none" href="tel:' + esc(String(d.phone).split('/')[0].replace(/\s/g, '')) + '">اتصال</a>' : '');
+      if (d.phone) {
+        wa.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(waMessage(o));
+      }
+    });
   }
 
-  /* ---------- العملاء ---------- */
+  /* العملاء */
   function renderCustomers() {
     var list = ST.customers.slice().reverse();
     $('customers-count').textContent = list.length + ' عميل';
     $('customers-list').innerHTML = list.length ? list.map(function (c) {
-      return '<div class="prod"><div><div class="nm">' + esc(c.name) + '</div>' +
-        '<div class="sub">' + esc(c.area || '') + (c.phone ? ' · ' + esc(c.phone) : '') + '</div></div>' +
+      return '<div class="prod"><div><div class="nm">' + esc(c.name) + '</div><div class="sub">' + esc(c.area || '') + '</div></div>' +
         '<div class="qty"><div class="n">' + fmt(c.orders) + '</div><div class="l">أوردر · ' + fmt(c.total) + ' ج.م</div></div></div>';
-    }).join('') : '<div class="empty">مفيش عملاء مسجلين.</div>';
+    }).join('') : '<div class="empty">مفيش عملاء.</div>';
   }
 
-  /* ---------- المخزون ---------- */
+  /* المخزون */
   function renderProducts() {
     var list = ST.products;
     $('products-count').textContent = list.length + ' منتج';
@@ -258,32 +248,53 @@
         '<div><div class="nm">' + esc(p.name) + (p.color ? ' — ' + esc(p.color) : '') + '</div>' +
         '<div class="sub">بيع ' + fmt(p.price) + ' · تكلفة ' + fmt(p.cost) + '</div></div>' +
         '<div class="qty"><div class="n">' + (unknown ? '؟' : fmt(p.stock)) + '</div>' +
-        '<div class="l">' + (unknown ? 'الكمية مش مسجلة' : (low ? 'قليل' : 'متاح')) + '</div>' +
-        '<div class="stepper"><button data-stock="' + p._row + '" data-step="-1">−</button>' +
-        '<button data-stock="' + p._row + '" data-step="1">+</button></div></div></div>';
-    }).join('') : '<div class="empty">مفيش منتجات مسجلة. ضيف أول منتج.</div>';
+        '<div class="l">' + (unknown ? 'مش مسجلة' : (low ? 'قليل' : 'متاح')) + '</div>' +
+        '<div class="stepper"><button data-stock="' + p._row + '" data-step="-1">−</button><button data-stock="' + p._row + '" data-step="1">+</button></div></div></div>';
+    }).join('') : '<div class="empty">مفيش منتجات. ضيف أول منتج.</div>';
   }
 
-  /* ---------- المهام ---------- */
+  /* المهام */
   function renderTasks() {
     var open = ST.tasks.filter(function (t) { return String(t.status) !== 'خلصت'; });
     $('tasks-count').textContent = open.length + ' مفتوحة';
     var list = ST.tasks.slice().reverse();
     $('tasks-list').innerHTML = list.length ? list.map(function (t) {
       var done = String(t.status) === 'خلصت';
-      return '<div class="item ' + (done ? 'done' : '') + '">' +
-        '<div class="box" data-task="' + t._row + '" data-done="' + (done ? '0' : '1') + '">' + (done ? '✓' : '') + '</div>' +
-        '<div class="txt">' + esc(t.text) +
-        (t.order ? '<span class="tag">مرتبطة بأوردر #' + esc(t.order) + '</span>' : '') + '</div></div>';
+      return '<div class="item ' + (done ? 'done' : '') + '"><div class="box" data-task="' + t._row + '" data-done="' + (done ? '0' : '1') + '">' + (done ? '✓' : '') + '</div>' +
+        '<div class="txt">' + esc(t.text) + (t.order ? '<span class="tag">أوردر #' + esc(t.order) + '</span>' : '') + '</div></div>';
     }).join('') : '<div class="empty">مفيش مهام.</div>';
   }
 
-  function renderAll() {
-    renderHome(); renderOrders(); renderCustomers(); renderProducts(); renderTasks();
+  /* الفريق */
+  function renderTeam() {
+    var list = ST.team.slice().reverse();
+    var open = ST.team.filter(function (t) { return String(t.status) !== 'خلصت'; });
+    $('team-count').textContent = open.length + ' شغالة';
+    $('team-list').innerHTML = list.length ? list.map(function (t) {
+      var done = String(t.status) === 'خلصت';
+      var late = !done && daysSince(t.created) >= 2;
+      return '<div class="item ' + (done ? 'done' : '') + '"><div class="box" data-team="' + t._row + '" data-done="' + (done ? '0' : '1') + '">' + (done ? '✓' : '') + '</div>' +
+        '<div class="txt">' + esc(t.text) +
+        '<span class="tag">' + esc(t.who || 'من غير مسؤول') + ' · ' + (done ? 'خلصت ' + esc(t.done || '') : (late ? 'متأخرة ' + daysSince(t.created) + ' يوم' : 'مفتوحة')) + '</span></div></div>';
+    }).join('') : '<div class="empty">مفيش مهام للفريق. اكتب اسم الشخص والمهمة فوق.</div>';
   }
 
-  /* ---------- التابات ---------- */
-  var VIEWS = ['home', 'orders', 'customers', 'products', 'tasks'];
+  /* المساعد */
+  function renderChat() {
+    var list = ST.messages.slice(-40);
+    $('chat-list').innerHTML = list.length ? list.map(function (m) {
+      var mine = String(m.dir) !== 'رد';
+      return '<div class="msg ' + (mine ? 'me' : 'them') + '">' + esc(m.text) +
+        '<span class="meta">' + esc(m.from || (mine ? ME : 'إنستنكت')) + ' · ' + esc(m.at) + '</span></div>';
+    }).join('') : '<div class="empty">اكتب أول رسالة وأنا هرد عليك.</div>';
+    var box = $('chat-list');
+    setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 60);
+  }
+
+  function renderAll() { renderHome(); renderOrders(); renderCustomers(); renderProducts(); renderTasks(); renderTeam(); renderChat(); }
+
+  /* التابات */
+  var VIEWS = ['home', 'orders', 'customers', 'products', 'tasks', 'team', 'chat'];
   function show(v) {
     VIEWS.forEach(function (x) { $('view-' + x).hidden = (x !== v); });
     Array.prototype.forEach.call($('tabs').children, function (b) {
@@ -296,78 +307,61 @@
     if (b) show(b.getAttribute('data-view'));
   });
 
-  /* ---------- شيتات ---------- */
-  function closeSheets() { $('sheet').hidden = true; $('detail').hidden = true; $('psheet').hidden = true; }
   document.addEventListener('click', function (e) {
     var c = e.target.getAttribute && e.target.getAttribute('data-close');
-    if (c) { closeSheets(); return; }
+    if (c) { $('sheet').hidden = true; $('detail').hidden = true; $('psheet').hidden = true; return; }
+    var go = e.target.getAttribute && e.target.getAttribute('data-go');
+    if (go) { show(go); return; }
     var order = e.target.closest && e.target.closest('.order');
     if (order) { openDetail(order.getAttribute('data-id')); return; }
     var st = e.target.getAttribute && e.target.getAttribute('data-status');
-    if (st) { write('setStatus', { id: e.target.getAttribute('data-id'), status: st }); closeSheets(); return; }
+    if (st) { write('setStatus', { id: e.target.getAttribute('data-id'), status: st }, 'بتتحدث الحالة…'); $('detail').hidden = true; return; }
     var sk = e.target.getAttribute && e.target.getAttribute('data-stock');
     if (sk) {
-      var row = Number(sk), step = Number(e.target.getAttribute('data-step'));
-      var prod = null;
+      var row = Number(sk), step = Number(e.target.getAttribute('data-step')), prod = null;
       ST.products.forEach(function (p) { if (Number(p._row) === row) prod = p; });
       if (prod) write('setStock', { row: row, stock: Math.max(num(prod.stock) + step, 0) });
       return;
     }
     var tk = e.target.getAttribute && e.target.getAttribute('data-task');
     if (tk) { write('toggleTask', { row: Number(tk), status: e.target.getAttribute('data-done') === '1' ? 'خلصت' : 'مفتوحة' }); return; }
+    var tm = e.target.getAttribute && e.target.getAttribute('data-team');
+    if (tm) { write('setTeamStatus', { row: Number(tm), status: e.target.getAttribute('data-done') === '1' ? 'خلصت' : 'مفتوحة' }); return; }
   });
 
   $('add-order').addEventListener('click', function () { $('sheet').hidden = false; });
   $('add-product').addEventListener('click', function () { $('psheet').hidden = false; });
 
   var of = $('order-form');
-  function profitPreview() {
+  function preview() {
     var v = function (n) { return num(of[n].value); };
-    var revenue = v('total') - v('shipping') - v('discount');
-    var cost = v('cost') + v('packing') + v('fabric') + v('shipCost') + v('adCost');
-    $('form-profit').textContent = fmt(revenue - cost);
+    $('form-profit').textContent = fmt(v('total') - v('shipping') - v('discount') - (v('cost') + v('packing') + v('fabric') + v('shipCost') + v('adCost')));
   }
-  ['total', 'paid', 'shipping', 'discount', 'cost', 'packing', 'fabric', 'shipCost', 'adCost'].forEach(function (n) {
-    of[n].addEventListener('input', profitPreview);
-  });
+  ['total','paid','shipping','discount','cost','packing','fabric','shipCost','adCost'].forEach(function (n) { of[n].addEventListener('input', preview); });
 
   of.addEventListener('submit', function (e) {
     e.preventDefault();
     var d = new Date();
-    var order = {
+    write('addOrder', { order: {
       date: ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(),
-      customer: of.customer.value.trim(),
-      phone: of.phone.value.trim(),
-      area: of.area.value.trim(),
-      address: of.address.value.trim(),
-      product: of.product.value.trim(),
-      total: num(of.total.value),
-      paid: num(of.paid.value),
-      shipping: num(of.shipping.value),
-      discount: num(of.discount.value),
-      cost: num(of.cost.value),
-      packing: num(of.packing.value),
-      fabric: num(of.fabric.value),
-      shipCost: num(of.shipCost.value),
-      adCost: num(of.adCost.value),
-      status: 'لم يتم الشحن'
-    };
-    write('addOrder', { order: order });
-    of.reset(); profitPreview(); closeSheets(); show('orders');
+      customer: of.customer.value.trim(), phone: of.phone.value.trim(), address: of.address.value.trim(),
+      product: of.product.value.trim(), total: num(of.total.value), paid: num(of.paid.value),
+      shipping: num(of.shipping.value), discount: num(of.discount.value), cost: num(of.cost.value),
+      packing: num(of.packing.value), fabric: num(of.fabric.value), shipCost: num(of.shipCost.value),
+      adCost: num(of.adCost.value), status: 'لم يتم الشحن'
+    } }, 'الأوردر بيتسجل في الشيت…');
+    of.reset(); preview(); $('sheet').hidden = true; show('orders');
   });
 
   $('product-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var pf = $('product-form');
-    write('addProduct', {
-      product: {
-        name: pf.name.value.trim(), color: pf.color.value.trim(),
-        price: num(pf.price.value), cost: num(pf.cost.value),
-        stock: pf.stock.value === '' ? '' : num(pf.stock.value),
-        min: num(pf.min.value) || 2
-      }
-    });
-    pf.reset(); closeSheets(); show('products');
+    write('addProduct', { product: {
+      name: pf.name.value.trim(), color: pf.color.value.trim(),
+      price: num(pf.price.value), cost: num(pf.cost.value),
+      stock: pf.stock.value === '' ? '' : num(pf.stock.value), min: num(pf.min.value) || 2
+    } });
+    pf.reset(); $('psheet').hidden = true; show('products');
   });
 
   $('task-form').addEventListener('submit', function (e) {
@@ -378,7 +372,23 @@
     $('task-input').value = '';
   });
 
-  /* ---------- تشغيل ---------- */
+  $('team-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var who = $('team-who').value.trim(), txt = $('team-text').value.trim();
+    if (!txt) return;
+    write('addTeamTask', { task: { text: txt, who: who } });
+    $('team-text').value = '';
+  });
+
+  $('chat-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('chat-input').value.trim();
+    if (!v) return;
+    write('addMessage', { message: { from: ME, text: v, dir: 'داخل' } }, 'رسالتك وصلت…');
+    $('chat-input').value = '';
+  });
+
+  /* تشغيل */
   $('today').textContent = todayAr();
   var hash = (location.hash || '').replace(/^#/, '');
   var m = hash.match(/k=([^&]+)/);
@@ -389,9 +399,8 @@
   } else {
     try { KEY = localStorage.getItem('lawha.key') || ''; } catch (e) {}
   }
-
   if (!KEY) {
-    $('loading').innerHTML = 'اللوحة محتاجة مفتاح التفعيل مرة واحدة.<br>افتح اللينك اللي فيه المفتاح من نفس الموبايل.';
+    $('loading').innerHTML = 'الأبلكيشن محتاج مفتاح التفعيل مرة واحدة.<br>افتح لينك التفعيل من نفس الموبايل.';
     return;
   }
   load();

@@ -1,17 +1,20 @@
 {
-  "name": "لوحة محمد",
-  "short_name": "لوحتي",
-  "description": "طلبات وفلوس ومهام وأفكار في مكان واحد",
+  "name": "حراء",
+  "short_name": "حراء",
+  "description": "حراء — الطلبات والفلوس والفريق في مكان واحد",
+  "id": "/lawha-mohy/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait",
   "dir": "rtl",
   "lang": "ar",
-  "background_color": "#f4f1ea",
-  "theme_color": "#0b5d3b",
+  "background_color": "#06110c",
+  "theme_color": "#06110c",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
