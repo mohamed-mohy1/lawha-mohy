@@ -1,5 +1,5 @@
-var CACHE = 'lawha-v9';
-var FILES = ['./', './index.html', './style.css?v=8', './app.js?v=8', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+var CACHE = 'lawha-v10';
+var FILES = ['./', './index.html', './style.css?v=9', './app.js?v=9', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });

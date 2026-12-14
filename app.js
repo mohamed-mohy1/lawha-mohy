@@ -70,18 +70,20 @@
   /* حساب */
   function calc(o) {
     var revenue = num(o.total) - num(o.shipping) - num(o.discount);
-    var cost = num(o.cost) + num(o.packing) + num(o.fabric) + num(o.shipCost) + num(o.adCost);
-    return { revenue: revenue, cost: cost, profit: revenue - cost };
+    var cost = num(o.cost) + num(o.packing) + num(o.fabric) + num(o.shipCost);
+    return { revenue: revenue, cost: cost, profit: revenue - cost, ad: num(o.adCost) };
   }
   function ordersSorted() { return ST.orders.slice().sort(function (a, b) { return num(b.id) - num(a.id); }); }
   function money() {
-    var sales = 0, collected = 0, due = 0, profit = 0;
+    var sales = 0, collected = 0, due = 0, contribution = 0, ads = 0;
     ST.orders.forEach(function (o) {
       sales += num(o.total) - num(o.shipping);
       collected += num(o.paid); due += num(o.remaining);
-      profit += calc(o).profit;
+      var c = calc(o);
+      contribution += c.profit;
+      ads += c.ad;
     });
-    return { sales: sales, collected: collected, due: due, profit: profit };
+    return { sales: sales, collected: collected, due: due, contribution: contribution, ads: ads, profit: contribution - ads };
   }
 
   /* الرئيسية */
@@ -91,7 +93,9 @@
     $('hero').innerHTML =
       '<div class="eyebrow">صافي الربح المتوقع</div>' +
       '<div class="big">' + fmt(m.profit) + '<small> ج.م</small></div>' +
-      '<div class="sub">' + (ST.orders.length ? 'من ' + ST.orders.length + ' أوردر مسجلين' : 'لسه مفيش أوردرات') + '</div>' +
+      '<div class="sub">' + (ST.orders.length
+        ? 'أرباح الأوردرات ' + fmt(m.contribution) + ' − إعلان ' + fmt(m.ads) + ' = ' + fmt(m.profit) + ' ج.م'
+        : 'لسه مفيش أوردرات') + '</div>' +
       '<div class="split">' +
       '<div><div class="k">مبيعات</div><div class="v">' + fmt(m.sales) + '</div></div>' +
       '<div><div class="k">محصّل</div><div class="v">' + fmt(m.collected) + '</div></div>' +
@@ -197,7 +201,7 @@
       '<div class="d-box"><span class="k">الصافي</span><div class="v">' + fmt(c.revenue) + '</div></div>' +
       '<div class="d-box neg"><span class="k">التكلفة</span><div class="v">' + fmt(c.cost) + '</div></div>' +
       '<div class="d-box"><span class="k">منتج</span><div class="v">' + fmt(o.cost) + '</div></div>' +
-      '<div class="d-box"><span class="k">إعلان</span><div class="v">' + fmt(o.adCost) + '</div></div>' +
+      '<div class="d-box"><span class="k">إعلان (على البيزنس)</span><div class="v">' + fmt(o.adCost) + '</div></div>' +
       '<div class="d-box"><span class="k">تغليف</span><div class="v">' + fmt(o.packing) + '</div></div>' +
       '<div class="d-box ' + (c.profit < 0 ? 'neg' : 'pos') + '"><span class="k">الربح</span><div class="v">' + fmt(c.profit) + '</div></div>' +
       '</div>' +
