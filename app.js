@@ -174,6 +174,26 @@
     }).join('');
   }
 
+  function loadContact(id) {
+    var s = document.createElement('script');
+    var name = 'oc' + Date.now();
+    window[name] = function (r) {
+      delete window[name];
+      if (s.parentNode) s.parentNode.removeChild(s);
+      var box = document.getElementById('contact-box');
+      if (!box) return;
+      if (!r || !r.ok) { box.innerHTML = '<div class="empty">مش قادر أجيب بيانات التواصل دلوقتي.</div>'; return; }
+      var d = r.data || {};
+      box.innerHTML = '<div class="d-sec">بيانات التواصل</div><div class="d-grid">' +
+        '<div class="d-box"><span class="k">الموبايل</span><div class="v" style="font-size:14px">' + esc(d.phone || '—') + '</div></div>' +
+        '<div class="d-box" style="grid-column:1/-1"><span class="k">العنوان</span><div class="v" style="font-size:13px;font-weight:600">' + esc(d.address || '—') + '</div></div></div>' +
+        (d.phone ? '<a class="btn-main" style="text-align:center;text-decoration:none;display:block" href="tel:' +
+          esc(String(d.phone).split('/')[0].replace(/\s/g, '')) + '">اتصل بالعميل</a>' : '');
+    };
+    s.src = API + '?key=' + encodeURIComponent(KEY) + '&action=order&id=' + encodeURIComponent(id) + '&callback=' + name + '&t=' + Date.now();
+    document.body.appendChild(s);
+  }
+
   function openDetail(id) {
     var o = null;
     ST.orders.forEach(function (x) { if (String(x.id) === String(id)) o = x; });
@@ -183,7 +203,8 @@
     var html = '<div class="sheet-head"><h2>أوردر #' + esc(o.id) + '</h2><button type="button" class="x" data-close="2">✕</button></div>' +
       '<div class="d-head"><div><div class="d-name">' + esc(o.customer) + '</div>' +
       '<div class="d-sub">' + esc(o.product) + '</div>' +
-      '<div class="d-sub">' + esc(o.area || o.address) + '</div></div></div>' +
+      '<div class="d-sub">' + esc(o.area || '') + '</div></div></div>' +
+      '<div id="contact-box"></div>' +
       '<div class="status-row">' +
       ['لم يتم الشحن', 'اتشحن', 'اتسلّم'].map(function (s) {
         return '<button data-status="' + s + '" data-id="' + esc(o.id) + '" class="' + (o.status === s ? 'on' : '') + '">' + s + '</button>';
@@ -210,12 +231,9 @@
         return '<div class="ev">' + esc(e.status) + '<span class="at">' + esc(e.at) + (e.note ? ' · ' + esc(e.note) : '') + '</span></div>';
       }).join('') + '</div>' : '<div class="empty">مفيش حركة مسجلة على الأوردر ده.</div>');
 
-    if (o.phone) {
-      html += '<a class="btn-main" style="text-align:center;text-decoration:none;display:block" href="tel:' +
-        esc(String(o.phone).split('/')[0].replace(/\s/g, '')) + '">اتصل بالعميل</a>';
-    }
     $('detail-body').innerHTML = html;
     $('detail').hidden = false;
+    loadContact(o.id);
   }
 
   /* ---------- العملاء ---------- */
