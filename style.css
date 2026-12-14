@@ -375,3 +375,11 @@ main{max-width:640px;margin:0 auto;padding:0 var(--pad) 10px}
 .hint,.wa-note,.tabs button,.status-row button,.remaining-line{letter-spacing:normal}
 .logo{border-radius:11px}
 .big{font-size:clamp(52px,16vw,72px)}
+
+/* ===== صقل ===== */
+.big{text-shadow:0 20px 46px rgba(216,180,106,.15)}
+.brief li:first-child{border-top:1px solid var(--line-soft)}
+.brief li b{font-size:16px}
+.sec-head h2{font-size:21px}
+.order{padding-top:18px}
+.tabs button{padding:10px 0 9px;font-size:10px}
