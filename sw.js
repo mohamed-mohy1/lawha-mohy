@@ -1,5 +1,5 @@
-var CACHE = 'lawha-v2';
-var FILES = ['./', './index.html', './style.css', './app.js', './data.js', './manifest.webmanifest', './icon.svg'];
+var CACHE = 'lawha-v3';
+var FILES = ['./', './index.html', './style.css?v=2', './app.js?v=2', './data.js?v=2', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
