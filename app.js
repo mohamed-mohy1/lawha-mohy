@@ -318,8 +318,17 @@
   /* التابات */
   var VIEWS = ['home', 'orders', 'customers', 'products', 'tasks', 'team', 'chat'];
   function scrollChat() { window.scrollTo(0, document.body.scrollHeight); }
+  var CHAT_TIMER = null;
+  function stopChatTimer() { if (CHAT_TIMER) { clearInterval(CHAT_TIMER); CHAT_TIMER = null; } }
+  function startChatTimer() {
+    stopChatTimer();
+    CHAT_TIMER = setInterval(function () {
+      if (document.visibilityState === 'visible') load(null, true);
+    }, 25000);
+  }
   function show(v) {
     VIEW = v;
+    if (v === 'chat') startChatTimer(); else stopChatTimer();
     VIEWS.forEach(function (x) { $('view-' + x).hidden = (x !== v); });
     Array.prototype.forEach.call($('tabs').children, function (b) {
       b.classList.toggle('on', b.getAttribute('data-view') === v);
