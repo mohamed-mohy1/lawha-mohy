@@ -40,17 +40,22 @@
   }
 
   /* شبكة */
-  function load(done) {
+  var LOADING = false, VIEW = 'home';
+  function load(done, quiet) {
+    if (LOADING) return;
+    LOADING = true;
     var s = document.createElement('script');
     var name = 'cb' + Date.now();
     window[name] = function (r) {
+      LOADING = false;
       delete window[name];
       if (s.parentNode) s.parentNode.removeChild(s);
       if (!r || !r.ok) { toast('مش قادر أجيب البيانات'); return; }
       ST = r.data;
       $('loading').hidden = true;
       renderAll();
-      show('home');
+      if (!quiet) show('home');
+      else if (VIEW === 'chat') setTimeout(scrollChat, 60);
       if (done) done();
     };
     s.src = API + '?key=' + encodeURIComponent(KEY) + '&callback=' + name + '&t=' + Date.now();
@@ -312,17 +317,23 @@
 
   /* التابات */
   var VIEWS = ['home', 'orders', 'customers', 'products', 'tasks', 'team', 'chat'];
+  function scrollChat() { window.scrollTo(0, document.body.scrollHeight); }
   function show(v) {
+    VIEW = v;
     VIEWS.forEach(function (x) { $('view-' + x).hidden = (x !== v); });
     Array.prototype.forEach.call($('tabs').children, function (b) {
       b.classList.toggle('on', b.getAttribute('data-view') === v);
     });
     window.scrollTo(0, 0);
-    if (v === 'chat') setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 80);
+    if (v === 'chat') setTimeout(scrollChat, 80);
   }
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-view]');
-    if (b) show(b.getAttribute('data-view'));
+    if (b) {
+      var v = b.getAttribute('data-view');
+      show(v);
+      if (v === 'chat' || v === 'team') load(null, true);
+    }
   });
 
   document.addEventListener('click', function (e) {
@@ -404,6 +415,11 @@
     if (!v) return;
     write('addMessage', { message: { from: ME, text: v, dir: 'داخل' } }, 'رسالتك وصلت…');
     $('chat-input').value = '';
+  });
+
+  /* تحديث الردود لما يرجع للأبلكيشن */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && KEY) load(null, true);
   });
 
   /* تشغيل */
