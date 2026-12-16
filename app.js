@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-5';
+  var BUILD = '16/12-6';
   var KEY = '';
   var ME = 'محمد';
 
@@ -220,13 +220,13 @@
   function renderMoneyBox(o) {
     var mb = document.getElementById('money-box');
     if (!mb) return;
-    var owed = num(o.remaining);
+    var owed = num(o.remaining) + num(o.shipping);
     var delivered = String(o.status) === 'تم التسليم';
     var label = delivered
       ? (owed > 0 ? 'اتسلّم — الفلوس لسه ما اتحصّلتش' : 'اتسلّم والفلوس اتحصّلت')
       : (owed > 0 ? 'لسه ما اتسلّمش' : 'الفلوس كاملة');
     mb.innerHTML = '<div class="d-sec">الفلوس</div><div class="d-grid">' +
-      '<div class="d-box ' + (owed > 0 ? 'neg' : 'pos') + '"><span class="k">' + (owed > 0 ? 'لسه عليه' : 'اتحصّلت بالكامل') + '</span><div class="v">' + neg(fmt(owed)) + ' ج.م</div></div>' +
+      '<div class="d-box ' + (owed > 0 ? 'neg' : 'pos') + '"><span class="k">' + (owed > 0 ? 'لسه على العميل' : 'اتحصّلت بالكامل') + '</span><div class="v">' + neg(fmt(owed)) + ' ج.م</div></div>' +
       '<div class="d-box"><span class="k">حالة الفلوس</span><div class="v" style="font-size:13px">' + esc(label) + '</div></div>' +
       '</div>' +
       (owed > 0 ? '<button type="button" class="btn-main" data-collect="' + esc(o.id) + '" data-amount="' + owed + '" style="margin-top:10px">استلمت الفلوس (' + fmt(owed) + ' ج.م)</button>' : '');
