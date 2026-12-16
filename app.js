@@ -1,8 +1,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://script.google.com/macros/s/AKfycbxDN57TjueooHldR-vgSIOBSOH71zq62YvjmqwFWq__5r3iRmcIyThkvszVKl2eEFY1uA/exec';
-  var WA = '201555933869';
+  var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
   var KEY = '';
   var ME = 'محمد';
@@ -61,7 +60,7 @@
     s.src = API + '?key=' + encodeURIComponent(KEY) + '&callback=' + name + '&t=' + Date.now();
     document.body.appendChild(s);
   }
-  function write(action, payload, msg) {
+  function write(action, payload, msg, skipReload) {
     var data = { action: action, key: KEY };
     for (var k in payload) data[k] = payload[k];
     var f = document.createElement('form');
@@ -71,7 +70,21 @@
     f.appendChild(i); document.body.appendChild(f); f.submit();
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1500);
     toast(msg || 'بيتحفظ في الشيت…');
-    setTimeout(function () { load(); }, 2600);
+    if (!skipReload) setTimeout(function () { load(); }, 2600);
+  }
+
+  /* تغيير حالة الأوردر: بنحفظ وبنتأكد من الشيت إنها اتخزنت فعلًا */
+  function writeStatus(id, status) {
+    write('setStatus', { id: id, status: status }, 'بتتحفظ الحالة…', true);
+    setTimeout(function () {
+      load(function () {
+        var o = null;
+        ST.orders.forEach(function (x) { if (String(x.id) === String(id)) o = x; });
+        openDetail(id);
+        if (o && String(o.status) === status) toast('اتحفظت: ' + status);
+        else toast('الحالة ما اتحفظتش — جرب تاني');
+      }, true);
+    }, 2800);
   }
 
   /* حساب */
@@ -179,9 +192,20 @@
 
   function waMessage(o) {
     var n = o.customer || '';
-    if (String(o.status) === 'اتسلّم') return 'أهلاً ' + n + '، أتمنى طقم حراء يكون عجبك. لو في أي حاجة كلمني وأنا أظبطها.';
-    if (String(o.status) === 'اتشحن') return 'أهلاً ' + n + '، أوردرك من حراء اتحرك مع شركة الشحن وهيوصلك قريب. لو محتاج أي حاجة أنا معاك.';
+    if (String(o.status) === 'تم التسليم') return 'أهلاً ' + n + '، أتمنى طقم حراء يكون عجبك. لو في أي حاجة كلمني وأنا أظبطها.';
+    if (String(o.status) === 'تم الشحن') return 'أهلاً ' + n + '، أوردرك من حراء اتحرك مع شركة الشحن وهيوصلك قريب. لو محتاج أي حاجة أنا معاك.';
     return 'أهلاً ' + n + '، أوردرك من حراء اتسجل وبيتجهز دلوقتي. هبلغك أول ما يطلع للشحن إن شاء الله.';
+  }
+
+  function waNumber(phone) {
+    var first = String(phone || '').split('/')[0];
+    var d = first.replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.indexOf('20') === 0 && d.length >= 12) return d;
+    if (d.charAt(0) === '0') return '20' + d.slice(1);
+    if (d.length === 10) return '20' + d;
+    return d;
   }
 
   function loadContact(id, cb) {
@@ -205,7 +229,7 @@
     var html = '<div class="sheet-head"><h2>أوردر #' + esc(o.id) + '</h2><button type="button" class="x" data-close="2">✕</button></div>' +
       '<div class="d-head"><div><div class="d-name">' + esc(o.customer) + '</div><div class="d-sub">' + esc(o.product) + '</div></div></div>' +
       '<div class="status-row">' +
-      ['لم يتم الشحن', 'اتشحن', 'اتسلّم'].map(function (s) {
+      ['لم يتم الشحن', 'تم الشحن', 'تم التسليم'].map(function (s) {
         return '<button data-status="' + s + '" data-id="' + esc(o.id) + '" class="' + (o.status === s ? 'on' : '') + '">' + s + '</button>';
       }).join('') + '</div>' +
       '<div id="contact-box"></div>' +
@@ -224,8 +248,7 @@
       '<div class="d-box"><span class="k">تغليف</span><div class="v">' + fmt(o.packing) + '</div></div>' +
       '<div class="d-box ' + (c.profit < 0 ? 'neg' : 'pos') + '"><span class="k">الربح</span><div class="v">' + neg(fmt(c.profit)) + '</div></div>' +
       '</div>' +
-      '<div class="wa-row"><a class="wa" id="wa-btn" href="#">واتساب العميل</a>' +
-      '<div class="wa-note">الرسالة بتفتح على رقمك 01555933869. ردود العميل بتوصلك على واتساب، مش جوه الأبلكيشن.</div></div>' +
+      '<div id="wa-box"></div>' +
       '<div class="d-sec">التايم لاين</div>' +
       (evs.length ? '<div class="tl">' + evs.map(function (e) {
         return '<div class="ev">' + esc(e.status) + '<span class="at">' + esc(e.at) + (e.note ? ' · ' + esc(e.note) : '') + '</span></div>';
@@ -233,20 +256,25 @@
 
     $('detail-body').innerHTML = html;
     $('detail').hidden = false;
-    var wa = $('wa-btn');
-    wa.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(waMessage(o));
 
     loadContact(o.id, function (d) {
       var box = document.getElementById('contact-box');
+      var wab = document.getElementById('wa-box');
       if (!box) return;
-      if (!d) { box.innerHTML = ''; return; }
+      if (!d) { box.innerHTML = ''; if (wab) wab.innerHTML = ''; return; }
+      var first = String(d.phone || '').split('/')[0].trim();
       box.innerHTML = '<div class="d-sec">بيانات التواصل</div><div class="d-grid">' +
         '<div class="d-box"><span class="k">الموبايل</span><div class="v" style="font-size:14px">' + esc(d.phone || '—') + '</div></div>' +
         '<div class="d-box" style="grid-column:1/-1"><span class="k">العنوان</span><div class="v" style="font-size:13px;font-weight:600">' + esc(d.address || '—') + '</div></div></div>' +
-        (d.phone ? '<a class="btn-ghost" style="text-align:center;text-decoration:none" href="tel:' + esc(String(d.phone).split('/')[0].replace(/\s/g, '')) + '">اتصال</a>' : '');
-      if (d.phone) {
-        wa.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(waMessage(o));
+        (first ? '<a class="btn-ghost" style="text-align:center;text-decoration:none" href="tel:' + esc(first.replace(/\s/g, '')) + '">اتصال</a>' : '');
+      if (!wab) return;
+      var num = waNumber(d.phone);
+      if (!num) {
+        wab.innerHTML = '<div class="wa-row"><div class="wa-note">مفيش رقم موبايل متسجل للأوردر ده في الشيت.</div></div>';
+        return;
       }
+      wab.innerHTML = '<div class="wa-row"><a class="wa" href="https://wa.me/' + num + '?text=' + encodeURIComponent(waMessage(o)) + '" target="_blank" rel="noopener">واتساب العميل</a>' +
+        '<div class="wa-note">الرسالة بتفتح على واتساب العميل على الرقم ' + esc(first) + '.</div></div>';
     });
   }
 
@@ -353,7 +381,7 @@
     var order = e.target.closest && e.target.closest('.order');
     if (order) { openDetail(order.getAttribute('data-id')); return; }
     var st = e.target.getAttribute && e.target.getAttribute('data-status');
-    if (st) { write('setStatus', { id: e.target.getAttribute('data-id'), status: st }, 'بتتحدث الحالة…'); $('detail').hidden = true; return; }
+    if (st) { writeStatus(e.target.getAttribute('data-id'), st); return; }
     var sk = e.target.getAttribute && e.target.getAttribute('data-stock');
     if (sk) {
       var row = Number(sk), step = Number(e.target.getAttribute('data-step')), prod = null;
