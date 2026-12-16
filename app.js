@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-4';
+  var BUILD = '16/12-5';
   var KEY = '';
   var ME = 'محمد';
 
@@ -136,6 +136,24 @@
       '</div>';
 
     var items = [];
+    var owing = ST.orders.filter(function (o) { return num(o.remaining) > 0; });
+    var deliveredOwing = owing.filter(function (o) { return String(o.status) === 'تم التسليم'; });
+    var deliveredOwed = 0;
+    deliveredOwing.forEach(function (o) { deliveredOwed += num(o.remaining); });
+    var mc = document.getElementById('moneycard');
+    if (mc) {
+      mc.innerHTML = '<h2>الفلوس</h2>' +
+        '<div class="split">' +
+        '<div><div class="k">اتحصّل</div><div class="v">' + fmt(m.collected) + '</div></div>' +
+        '<div><div class="k">لسه عند العملاء</div><div class="v">' + fmt(m.due) + '</div></div>' +
+        '<div><div class="k">أوردرات عليها فلوس</div><div class="v">' + owing.length + '</div></div>' +
+        '</div>' +
+        '<div class="sub" style="margin-top:10px">' +
+        (deliveredOwed > 0
+          ? 'اتسلّمت وفلوسها لسه ما اتحصّلتش: ' + fmt(deliveredOwed) + ' ج.م في ' + deliveredOwing.length + ' أوردر'
+          : 'مفيش فلوس لسه على أوردرات اتسلّمت') +
+        '</div>';
+    }
     if (waiting.length) items.push({ c: '', t: waiting.length + ' أوردر مستني شحن', s: waiting.map(function (o) { return o.customer; }).slice(0, 3).join('، ') });
     var late = waiting.filter(function (o) { return daysSince(o.date) >= 3; });
     if (late.length) items.push({ c: 'r', t: late.length + ' منهم متأخر ' + Math.max.apply(null, late.map(function (o) { return daysSince(o.date); })) + ' يوم', s: 'ابدأ بيهم النهاردة' });
@@ -301,18 +319,28 @@
         (first ? '<a class="btn-ghost" style="text-align:center;text-decoration:none" href="tel:' + esc(first.replace(/\s/g, '')) + '">اتصال</a>' : '');
       if (!wab) return;
       var phones = String(d.phone || '').split('/').map(function (s) { return s.trim(); }).filter(Boolean);
-      var btns = phones.map(function (p) {
+      var valid = [], short = [], enc = encodeURIComponent(waMessage(o));
+      phones.forEach(function (p) {
         var n = waNumber(p);
-        if (!n) return '';
-        return '<a class="wa" style="margin-bottom:8px" href="https://wa.me/' + n + '?text=' + encodeURIComponent(waMessage(o)) + '" target="_blank" rel="noopener">واتساب العميل · ' + esc(p) + '</a>';
-      }).join('');
-      if (!btns) {
-        wab.innerHTML = '<div class="wa-row"><div class="wa-note">مفيش رقم موبايل متسجل للأوردر ده في الشيت.</div></div>';
+        if (!n || n.length < 11) { short.push(p); return; }
+        valid.push({ p: p, n: n });
+      });
+      var tail = (short.length ? '<div class="wa-note">رقم ناقص في الشيت ومش هينفع يفتح: ' + esc(short.join('، ')) + '</div>' : '') +
+        '<div class="wa-note">رقمك انت (المتجر): 01555933869</div>';
+      if (!valid.length) {
+        wab.innerHTML = '<div class="wa-row"><div class="wa-note">مفيش رقم موبايل كامل متسجل للأوردر ده في الشيت.</div>' + tail + '</div>';
         return;
       }
-      wab.innerHTML = '<div class="wa-row">' + btns +
-        '<div class="wa-note">كل زرار بيفتح على رقمه هو، مش على رقمك.</div>' +
-        '<div class="wa-note">رقمك انت (المتجر): 01555933869</div></div>';
+      if (valid.length === 1) {
+        wab.innerHTML = '<div class="wa-row"><a class="wa" href="https://wa.me/' + valid[0].n + '?text=' + enc + '" target="_blank" rel="noopener">واتساب العميل · ' + esc(valid[0].p) + '</a>' +
+          '<div class="wa-note">الزرار بيفتح على رقم العميل، مش على رقمك.</div>' + tail + '</div>';
+        return;
+      }
+      wab.innerHTML = '<div class="wa-row"><a class="wa" href="#" data-wa-pick="1">واتساب العميل · فيه ' + valid.length + ' أرقام</a>' +
+        '<div id="wa-pick" hidden>' + valid.map(function (v) {
+          return '<a class="wa" style="margin-top:8px" href="https://wa.me/' + v.n + '?text=' + enc + '" target="_blank" rel="noopener">' + esc(v.p) + '</a>';
+        }).join('') + '</div>' +
+        '<div class="wa-note">دوس على الزرار واختار الرقم اللي عايز تكلّمه.</div>' + tail + '</div>';
     });
   }
 
@@ -422,6 +450,8 @@
     if (st) { writeStatus(e.target.getAttribute('data-id'), st); return; }
     var cl = e.target.getAttribute && e.target.getAttribute('data-collect');
     if (cl) { collectMoney(cl, e.target.getAttribute('data-amount')); return; }
+    var wp = e.target.getAttribute && e.target.getAttribute('data-wa-pick');
+    if (wp) { e.preventDefault(); var wb = $('wa-pick'); if (wb) wb.hidden = !wb.hidden; return; }
     var sk = e.target.getAttribute && e.target.getAttribute('data-stock');
     if (sk) {
       var row = Number(sk), step = Number(e.target.getAttribute('data-step')), prod = null;
