@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-9';
+  var BUILD = '16/12-10';
   var KEY = '';
   var ME = 'محمد';
 
@@ -278,8 +278,8 @@
   function govOf(o) {
     var t = String(o.address || '') + ' ' + String(o.area || '');
     var i;
-    for (i = 0; i < GOV50.length; i++) if (t.indexOf(GOV50[i]) >= 0) return 'القاهرة/الجيزة';
-    for (i = 0; i < GOV80.length; i++) if (t.indexOf(GOV80[i]) >= 0) return 'محافظة تانية';
+    for (i = 0; i < GOV50.length; i++) if (t.indexOf(GOV50[i]) >= 0) return 'القاهرة أو الجيزة';
+    for (i = 0; i < GOV80.length; i++) if (t.indexOf(GOV80[i]) >= 0) return GOV80[i];
     return '';
   }
 
