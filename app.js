@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-7';
+  var BUILD = '16/12-8';
   var KEY = '';
   var ME = 'محمد';
 
@@ -109,7 +109,7 @@
     ST.orders.forEach(function (o) {
       var owed = num(o.total) - num(o.paid);
       if (owed <= 0) return;
-      if (String(o.status) === 'تم التسليم') { courOwed += owed; courRem += num(o.remaining); courCount++; }
+      if (isDelivered(o.status)) { courOwed += owed; courRem += num(o.remaining); courCount++; }
       else { custOwed += owed; custRem += num(o.remaining); custCount++; }
     });
     var ex = ST.expenses || null;
@@ -209,7 +209,7 @@
       return '<div class="order" data-id="' + esc(o.id) + '">' +
         '<div class="order-top"><span class="order-id">أوردر #' + esc(o.id) + ' · ' + esc(o.date) + '</span>' +
         '<span class="chip ' + statusClass(o.status) + '">' + esc(o.status) + '</span>' +
-        (String(o.status) === 'تم التسليم' && num(o.remaining) > 0 ? '<span class="chip">الفلوس لسه</span>' : '') + '</div>' +
+        (isDelivered(o.status) && num(o.remaining) > 0 ? '<span class="chip">الفلوس لسه</span>' : '') + '</div>' +
         '<div class="order-name">' + esc(o.customer) + '</div>' +
         '<div class="order-sub">' + esc(o.product) + '</div>' +
         '<div class="order-nums">' +
@@ -231,7 +231,7 @@
     var mb = document.getElementById('money-box');
     if (!mb) return;
     var owed = num(o.remaining) + num(o.shipping);
-    var delivered = String(o.status) === 'تم التسليم';
+    var delivered = isDelivered(o.status);
     var label = delivered
       ? (owed > 0 ? 'اتسلّم — الفلوس عند شركة الشحن' : 'اتسلّم والفلوس اتحصّلت')
       : (owed > 0 ? 'لسه ما اتسلّمش' : 'الفلوس كاملة');
@@ -253,6 +253,11 @@
         else toast('ما اتحفظتش — جرب تاني');
       }, true);
     }, 2800);
+  }
+
+  function isDelivered(st) {
+    var t = String(st || '');
+    return t.indexOf('تم التسليم') >= 0 || t.indexOf('اتسلّم') >= 0 || t.indexOf('اتسلم') >= 0;
   }
 
   function waNumber(phone) {
@@ -288,7 +293,8 @@
       '<div class="d-head"><div><div class="d-name">' + esc(o.customer) + '</div><div class="d-sub">' + esc(o.product) + '</div></div></div>' +
       '<div class="status-row">' +
       ['لم يتم الشحن', 'تم الشحن', 'تم التسليم'].map(function (s) {
-        return '<button data-status="' + s + '" data-id="' + esc(o.id) + '" class="' + (o.status === s ? 'on' : '') + '">' + s + '</button>';
+        var on = (o.status === s) || (s === 'تم التسليم' && isDelivered(o.status));
+        return '<button data-status="' + s + '" data-id="' + esc(o.id) + '" class="' + (on ? 'on' : '') + '">' + s + '</button>';
       }).join('') + '</div>' +
       '<div id="contact-box"></div>' +
       '<div class="d-grid">' +
