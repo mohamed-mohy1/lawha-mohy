@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-2';
+  var BUILD = '16/12-3';
   var KEY = '';
   var ME = 'محمد';
 
@@ -274,8 +274,9 @@
         wab.innerHTML = '<div class="wa-row"><div class="wa-note">مفيش رقم موبايل متسجل للأوردر ده في الشيت.</div></div>';
         return;
       }
-      wab.innerHTML = '<div class="wa-row"><a class="wa" href="https://wa.me/' + num + '?text=' + encodeURIComponent(waMessage(o)) + '" target="_blank" rel="noopener">واتساب العميل</a>' +
-        '<div class="wa-note">الرسالة بتفتح على واتساب العميل على الرقم ' + esc(first) + '.</div></div>';
+      wab.innerHTML = '<div class="wa-row"><a class="wa" href="https://wa.me/' + num + '?text=' + encodeURIComponent(waMessage(o)) + '" target="_blank" rel="noopener">واتساب العميل · ' + esc(first) + '</a>' +
+        '<div class="wa-note">الزرار ده بيفتح على واتساب العميل على الرقم ' + esc(first) + '، مش على رقمك.</div>' +
+        '<div class="wa-note">رقمك انت (المتجر): 01555933869</div></div>';
     });
   }
 
