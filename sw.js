@@ -1,6 +1,6 @@
-var CACHE = 'lawha-v25';
-var BUILD = '16/12-8';
-var FILES = ['./', './index.html', './style.css?v=24', './app.js?v=24', './manifest.webmanifest', './hira-logo.jpg', './icon-192.png', './icon-512.png'];
+var CACHE = 'lawha-v26';
+var BUILD = '16/12-9';
+var FILES = ['./', './index.html', './style.css?v=25', './app.js?v=25', './manifest.webmanifest', './hira-logo.jpg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });

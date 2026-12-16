@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-8';
+  var BUILD = '16/12-9';
   var KEY = '';
   var ME = 'محمد';
 
@@ -106,10 +106,15 @@
     });
     /* فلوس العميل = أوردر لسه ما اتسلّمش. فلوس شركة الشحن = اتسلّم والفلوس ما وصلتش ليّا. */
     var custOwed = 0, courOwed = 0, custRem = 0, courRem = 0, custCount = 0, courCount = 0;
+    var courFee = 0, courFeeUnknown = 0;
     ST.orders.forEach(function (o) {
       var owed = num(o.total) - num(o.paid);
       if (owed <= 0) return;
-      if (isDelivered(o.status)) { courOwed += owed; courRem += num(o.remaining); courCount++; }
+      if (isDelivered(o.status)) {
+        courOwed += owed; courRem += num(o.remaining); courCount++;
+        var fee = num(o.shipping);
+        if (fee > 0) courFee += fee; else courFeeUnknown++;
+      }
       else { custOwed += owed; custRem += num(o.remaining); custCount++; }
     });
     var ex = ST.expenses || null;
@@ -121,6 +126,8 @@
     return { sales: sales, collected: collected, due: due, contribution: contribution,
              custOwed: custOwed, courOwed: courOwed, custRem: custRem, courRem: courRem,
              custCount: custCount, courCount: courCount,
+             courFee: courFee, courFeeUnknown: courFeeUnknown,
+             ourHeld: courOwed - courFee, ourCash: collected,
              ads: bizAds, fuel: fuel, other: other, inventory: inventory, spend: spend,
              profit: contribution - spend };
   }
@@ -152,16 +159,15 @@
     if (mc) {
       mc.innerHTML = '<h2>الفلوس</h2>' +
         '<div class="split">' +
-        '<div><div class="k">اتحصّل</div><div class="v">' + fmt(m.collected) + '</div></div>' +
-        '<div><div class="k">عند العملاء</div><div class="v">' + fmt(m.custOwed) + '</div></div>' +
         '<div><div class="k">عند شركة الشحن</div><div class="v">' + fmt(m.courOwed) + '</div></div>' +
+        '<div><div class="k">حق شركة الشحن</div><div class="v">' + fmt(m.courFee) + '</div></div>' +
+        '<div><div class="k">فلوسنا معاهم</div><div class="v">' + fmt(m.ourHeld) + '</div></div>' +
         '</div>' +
         '<div class="sub" style="margin-top:10px">' +
-        'أوردرات عليها فلوس: ' + owing.length +
-        ' · عند العملاء ' + m.custCount + ' أوردر (' + fmt(m.custOwed) + ' ج.م)' +
-        ' · عند شركة الشحن ' + m.courCount + ' أوردر (' + fmt(m.courOwed) + ' ج.م)' +
+        'اتحصّل في إيدنا ' + fmt(m.ourCash) + ' ج.م · عند العملاء ' + fmt(m.custOwed) + ' ج.م في ' + m.custCount + ' أوردر' +
         '</div>' +
-        (m.courRem > 0 ? '<div class="sub2">من فلوس شركة الشحن، اللي ليك منها بعد الشحن: ' + fmt(m.courRem) + ' ج.م</div>' : '');
+        '<div class="sub2">إجمالي فلوسنا: ' + fmt(m.ourHeld + m.ourCash) + ' ج.م</div>' +
+        (m.courFeeUnknown > 0 ? '<div class="sub2" style="color:#e0b34a">' + m.courFeeUnknown + ' أوردر شحنه مش معروف — مش محسوب في حق شركة الشحن</div>' : '');
     }
     if (waiting.length) items.push({ c: '', t: waiting.length + ' أوردر مستني شحن', s: waiting.map(function (o) { return o.customer; }).slice(0, 3).join('، ') });
     var late = waiting.filter(function (o) { return daysSince(o.date) >= 3; });
@@ -209,7 +215,8 @@
       return '<div class="order" data-id="' + esc(o.id) + '">' +
         '<div class="order-top"><span class="order-id">أوردر #' + esc(o.id) + ' · ' + esc(o.date) + '</span>' +
         '<span class="chip ' + statusClass(o.status) + '">' + esc(o.status) + '</span>' +
-        (isDelivered(o.status) && num(o.remaining) > 0 ? '<span class="chip">الفلوس لسه</span>' : '') + '</div>' +
+        (isDelivered(o.status) && num(o.remaining) > 0 ? '<span class="chip">الفلوس لسه</span>' : '') +
+        (num(o.shipping) <= 0 ? '<span class="chip">شحن مش معروف</span>' : '') + '</div>' +
         '<div class="order-name">' + esc(o.customer) + '</div>' +
         '<div class="order-sub">' + esc(o.product) + '</div>' +
         '<div class="order-nums">' +
@@ -235,9 +242,15 @@
     var label = delivered
       ? (owed > 0 ? 'اتسلّم — الفلوس عند شركة الشحن' : 'اتسلّم والفلوس اتحصّلت')
       : (owed > 0 ? 'لسه ما اتسلّمش' : 'الفلوس كاملة');
+    var fee = num(o.shipping);
+    var gov = govOf(o);
+    var feeLine = fee > 0
+      ? 'حق شركة الشحن: ' + fmt(fee) + ' ج.م' + (gov ? ' (' + esc(gov) + ')' : ' — المحافظة مش مكتوبة، الرقم من الشيت')
+      : 'شحن مش معروف — محتاج المحافظة';
     mb.innerHTML = '<div class="d-sec">الفلوس</div><div class="d-grid">' +
       '<div class="d-box ' + (owed > 0 ? 'neg' : 'pos') + '"><span class="k">' + (owed > 0 ? 'لسه على العميل' : 'اتحصّلت بالكامل') + '</span><div class="v">' + neg(fmt(owed)) + ' ج.م</div></div>' +
       '<div class="d-box"><span class="k">حالة الفلوس</span><div class="v" style="font-size:13px">' + esc(label) + '</div></div>' +
+      '<div class="d-box" style="grid-column:1/-1"><span class="k">شركة الشحن</span><div class="v" style="font-size:13px">' + feeLine + '</div></div>' +
       '</div>' +
       (owed > 0 ? '<button type="button" class="btn-main" data-collect="' + esc(o.id) + '" data-amount="' + owed + '" style="margin-top:10px">' + (delivered ? 'استلمت الفلوس من شركة الشحن (' : 'استلمت الفلوس من العميل (') + fmt(owed) + ' ج.م)</button>' : '');
   }
@@ -253,6 +266,21 @@
         else toast('ما اتحفظتش — جرب تاني');
       }, true);
     }, 2800);
+  }
+
+  var GOV50 = ['القاهرة', 'القاهره', 'الجيزة', 'الجيزه', 'الجيزة'];
+  var GOV80 = ['الإسكندرية', 'الاسكندرية', 'الشرقية', 'الشرقيه', 'الدقهلية', 'الدقهليه', 'الغربية', 'الغربيه',
+    'المنوفية', 'المنوفيه', 'القليوبية', 'القليوبيه', 'البحيرة', 'البحيره', 'كفر الشيخ', 'دمياط', 'بورسعيد',
+    'الإسماعيلية', 'الاسماعيليه', 'السويس', 'شمال سيناء', 'جنوب سيناء', 'الفيوم', 'بني سويف', 'المنيا',
+    'أسيوط', 'اسيوط', 'سوهاج', 'قنا', 'الأقصر', 'الاقصر', 'أسوان', 'اسوان', 'البحر الأحمر', 'الوادي الجديد',
+    'مطروح', 'العاشر من رمضان', 'العبور', 'السادس من أكتوبر', 'مدينة السادات', 'برج العرب', 'العين السخنة'];
+
+  function govOf(o) {
+    var t = String(o.address || '') + ' ' + String(o.area || '');
+    var i;
+    for (i = 0; i < GOV50.length; i++) if (t.indexOf(GOV50[i]) >= 0) return 'القاهرة/الجيزة';
+    for (i = 0; i < GOV80.length; i++) if (t.indexOf(GOV80[i]) >= 0) return 'محافظة تانية';
+    return '';
   }
 
   function isDelivered(st) {
