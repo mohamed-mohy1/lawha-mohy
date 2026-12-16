@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-6';
+  var BUILD = '16/12-7';
   var KEY = '';
   var ME = 'محمد';
 
@@ -104,6 +104,14 @@
       contribution += c.profit;
       ads += c.ad;
     });
+    /* فلوس العميل = أوردر لسه ما اتسلّمش. فلوس شركة الشحن = اتسلّم والفلوس ما وصلتش ليّا. */
+    var custOwed = 0, courOwed = 0, custRem = 0, courRem = 0, custCount = 0, courCount = 0;
+    ST.orders.forEach(function (o) {
+      var owed = num(o.total) - num(o.paid);
+      if (owed <= 0) return;
+      if (String(o.status) === 'تم التسليم') { courOwed += owed; courRem += num(o.remaining); courCount++; }
+      else { custOwed += owed; custRem += num(o.remaining); custCount++; }
+    });
     var ex = ST.expenses || null;
     var bizAds = (ex && num(ex.ads) > 0) ? num(ex.ads) : ads;
     var fuel = ex ? num(ex.fuel) : 0;
@@ -111,6 +119,8 @@
     var inventory = ex ? num(ex.inventory) : 0;
     var spend = bizAds + fuel + other;
     return { sales: sales, collected: collected, due: due, contribution: contribution,
+             custOwed: custOwed, courOwed: courOwed, custRem: custRem, courRem: courRem,
+             custCount: custCount, courCount: courCount,
              ads: bizAds, fuel: fuel, other: other, inventory: inventory, spend: spend,
              profit: contribution - spend };
   }
@@ -132,32 +142,32 @@
       '<div class="split">' +
       '<div><div class="k">مبيعات</div><div class="v">' + fmt(m.sales) + '</div></div>' +
       '<div><div class="k">محصّل</div><div class="v">' + fmt(m.collected) + '</div></div>' +
-      '<div><div class="k">عند العملاء</div><div class="v">' + fmt(m.due) + '</div></div>' +
+      '<div><div class="k">عند العملاء</div><div class="v">' + fmt(m.custOwed) + '</div></div>' +
+      '<div><div class="k">عند شركة الشحن</div><div class="v">' + fmt(m.courOwed) + '</div></div>' +
       '</div>';
 
     var items = [];
     var owing = ST.orders.filter(function (o) { return num(o.remaining) > 0; });
-    var deliveredOwing = owing.filter(function (o) { return String(o.status) === 'تم التسليم'; });
-    var deliveredOwed = 0;
-    deliveredOwing.forEach(function (o) { deliveredOwed += num(o.remaining); });
     var mc = document.getElementById('moneycard');
     if (mc) {
       mc.innerHTML = '<h2>الفلوس</h2>' +
         '<div class="split">' +
         '<div><div class="k">اتحصّل</div><div class="v">' + fmt(m.collected) + '</div></div>' +
-        '<div><div class="k">لسه عند العملاء</div><div class="v">' + fmt(m.due) + '</div></div>' +
-        '<div><div class="k">أوردرات عليها فلوس</div><div class="v">' + owing.length + '</div></div>' +
+        '<div><div class="k">عند العملاء</div><div class="v">' + fmt(m.custOwed) + '</div></div>' +
+        '<div><div class="k">عند شركة الشحن</div><div class="v">' + fmt(m.courOwed) + '</div></div>' +
         '</div>' +
         '<div class="sub" style="margin-top:10px">' +
-        (deliveredOwed > 0
-          ? 'اتسلّمت وفلوسها لسه ما اتحصّلتش: ' + fmt(deliveredOwed) + ' ج.م في ' + deliveredOwing.length + ' أوردر'
-          : 'مفيش فلوس لسه على أوردرات اتسلّمت') +
-        '</div>';
+        'أوردرات عليها فلوس: ' + owing.length +
+        ' · عند العملاء ' + m.custCount + ' أوردر (' + fmt(m.custOwed) + ' ج.م)' +
+        ' · عند شركة الشحن ' + m.courCount + ' أوردر (' + fmt(m.courOwed) + ' ج.م)' +
+        '</div>' +
+        (m.courRem > 0 ? '<div class="sub2">من فلوس شركة الشحن، اللي ليك منها بعد الشحن: ' + fmt(m.courRem) + ' ج.م</div>' : '');
     }
     if (waiting.length) items.push({ c: '', t: waiting.length + ' أوردر مستني شحن', s: waiting.map(function (o) { return o.customer; }).slice(0, 3).join('، ') });
     var late = waiting.filter(function (o) { return daysSince(o.date) >= 3; });
     if (late.length) items.push({ c: 'r', t: late.length + ' منهم متأخر ' + Math.max.apply(null, late.map(function (o) { return daysSince(o.date); })) + ' يوم', s: 'ابدأ بيهم النهاردة' });
-    if (m.due > 0) items.push({ c: '', t: 'فلوس عند العملاء ' + fmt(m.due) + ' ج.م', s: 'هتتحصّل عند التسليم' });
+    if (m.custOwed > 0) items.push({ c: '', t: 'فلوس عند العملاء ' + fmt(m.custOwed) + ' ج.م', s: 'في ' + m.custCount + ' أوردر لسه ما اتسلّمش' });
+    if (m.courOwed > 0) items.push({ c: '', t: 'فلوس عند شركة الشحن ' + fmt(m.courOwed) + ' ج.م', s: 'في ' + m.courCount + ' أوردر اتسلّم — تتحصّل منهم' });
     var low = ST.products.filter(function (p) { return String(p.stock) !== '' && num(p.stock) <= num(p.min || 2); });
     if (low.length) items.push({ c: '', t: 'مخزون قليل: ' + low.length + ' منتج', s: low.map(function (p) { return p.name + (p.color ? ' ' + p.color : ''); }).join('، ') });
     var openT = ST.tasks.filter(function (t) { return String(t.status) !== 'خلصت'; });
@@ -223,13 +233,13 @@
     var owed = num(o.remaining) + num(o.shipping);
     var delivered = String(o.status) === 'تم التسليم';
     var label = delivered
-      ? (owed > 0 ? 'اتسلّم — الفلوس لسه ما اتحصّلتش' : 'اتسلّم والفلوس اتحصّلت')
+      ? (owed > 0 ? 'اتسلّم — الفلوس عند شركة الشحن' : 'اتسلّم والفلوس اتحصّلت')
       : (owed > 0 ? 'لسه ما اتسلّمش' : 'الفلوس كاملة');
     mb.innerHTML = '<div class="d-sec">الفلوس</div><div class="d-grid">' +
       '<div class="d-box ' + (owed > 0 ? 'neg' : 'pos') + '"><span class="k">' + (owed > 0 ? 'لسه على العميل' : 'اتحصّلت بالكامل') + '</span><div class="v">' + neg(fmt(owed)) + ' ج.م</div></div>' +
       '<div class="d-box"><span class="k">حالة الفلوس</span><div class="v" style="font-size:13px">' + esc(label) + '</div></div>' +
       '</div>' +
-      (owed > 0 ? '<button type="button" class="btn-main" data-collect="' + esc(o.id) + '" data-amount="' + owed + '" style="margin-top:10px">استلمت الفلوس (' + fmt(owed) + ' ج.م)</button>' : '');
+      (owed > 0 ? '<button type="button" class="btn-main" data-collect="' + esc(o.id) + '" data-amount="' + owed + '" style="margin-top:10px">' + (delivered ? 'استلمت الفلوس من شركة الشحن (' : 'استلمت الفلوس من العميل (') + fmt(owed) + ' ج.م)</button>' : '');
   }
 
   function collectMoney(id, amount) {
