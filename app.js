@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-10';
+  var BUILD = '16/12-11';
   var KEY = '';
   var ME = 'محمد';
 
@@ -234,7 +234,7 @@
     return 'أهلاً ' + n + '، أوردرك من حراء اتسجل وبيتجهز دلوقتي. هبلغك أول ما يطلع للشحن إن شاء الله.';
   }
 
-  function renderMoneyBox(o) {
+  function renderMoneyBox(o, addr) {
     var mb = document.getElementById('money-box');
     if (!mb) return;
     var owed = num(o.remaining) + num(o.shipping);
@@ -243,7 +243,7 @@
       ? (owed > 0 ? 'اتسلّم — الفلوس عند شركة الشحن' : 'اتسلّم والفلوس اتحصّلت')
       : (owed > 0 ? 'لسه ما اتسلّمش' : 'الفلوس كاملة');
     var fee = num(o.shipping);
-    var gov = govOf(o);
+    var gov = govOf({ address: addr || '' });
     var feeLine = fee > 0
       ? 'حق شركة الشحن: ' + fmt(fee) + ' ج.م' + (gov ? ' (' + esc(gov) + ')' : ' — المحافظة مش مكتوبة، الرقم من الشيت')
       : 'شحن مش معروف — محتاج المحافظة';
@@ -356,6 +356,7 @@
       var wab = document.getElementById('wa-box');
       if (!box) return;
       if (!d) { box.innerHTML = ''; if (wab) wab.innerHTML = ''; return; }
+      renderMoneyBox(o, d.address);
       var first = String(d.phone || '').split('/')[0].trim();
       box.innerHTML = '<div class="d-sec">بيانات التواصل</div><div class="d-grid">' +
         '<div class="d-box"><span class="k">الموبايل</span><div class="v" style="font-size:14px">' + esc(d.phone || '—') + '</div></div>' +
