@@ -3,6 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
+  var BUILD = '16/12-2';
   var KEY = '';
   var ME = 'محمد';
 
@@ -460,7 +461,7 @@
   });
 
   /* تشغيل */
-  $('today').textContent = todayAr();
+  $('today').textContent = todayAr() + ' · نسخة ' + BUILD;
   var hash = (location.hash || '').replace(/^#/, '');
   var m = hash.match(/k=([^&]+)/);
   if (m) {
@@ -477,6 +478,23 @@
   load();
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        try { reg.update(); } catch (e) {}
+        reg.addEventListener('updatefound', function () {
+          var w = reg.installing;
+          if (!w) return;
+          w.addEventListener('statechange', function () {
+            if (w.state === 'activated' && navigator.serviceWorker.controller) {
+              try {
+                if (sessionStorage.getItem('lawha.reloaded')) return;
+                sessionStorage.setItem('lawha.reloaded', '1');
+              } catch (e) {}
+              location.reload();
+            }
+          });
+        });
+      }).catch(function () {});
+    });
   }
 })();
