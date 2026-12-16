@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-3';
+  var BUILD = '16/12-4';
   var KEY = '';
   var ME = 'محمد';
 
@@ -180,7 +180,8 @@
       var c = calc(o);
       return '<div class="order" data-id="' + esc(o.id) + '">' +
         '<div class="order-top"><span class="order-id">أوردر #' + esc(o.id) + ' · ' + esc(o.date) + '</span>' +
-        '<span class="chip ' + statusClass(o.status) + '">' + esc(o.status) + '</span></div>' +
+        '<span class="chip ' + statusClass(o.status) + '">' + esc(o.status) + '</span>' +
+        (String(o.status) === 'تم التسليم' && num(o.remaining) > 0 ? '<span class="chip">الفلوس لسه</span>' : '') + '</div>' +
         '<div class="order-name">' + esc(o.customer) + '</div>' +
         '<div class="order-sub">' + esc(o.product) + '</div>' +
         '<div class="order-nums">' +
@@ -196,6 +197,34 @@
     if (String(o.status) === 'تم التسليم') return 'أهلاً ' + n + '، أتمنى طقم حراء يكون عجبك. لو في أي حاجة كلمني وأنا أظبطها.';
     if (String(o.status) === 'تم الشحن') return 'أهلاً ' + n + '، أوردرك من حراء اتحرك مع شركة الشحن وهيوصلك قريب. لو محتاج أي حاجة أنا معاك.';
     return 'أهلاً ' + n + '، أوردرك من حراء اتسجل وبيتجهز دلوقتي. هبلغك أول ما يطلع للشحن إن شاء الله.';
+  }
+
+  function renderMoneyBox(o) {
+    var mb = document.getElementById('money-box');
+    if (!mb) return;
+    var owed = num(o.remaining);
+    var delivered = String(o.status) === 'تم التسليم';
+    var label = delivered
+      ? (owed > 0 ? 'اتسلّم — الفلوس لسه ما اتحصّلتش' : 'اتسلّم والفلوس اتحصّلت')
+      : (owed > 0 ? 'لسه ما اتسلّمش' : 'الفلوس كاملة');
+    mb.innerHTML = '<div class="d-sec">الفلوس</div><div class="d-grid">' +
+      '<div class="d-box ' + (owed > 0 ? 'neg' : 'pos') + '"><span class="k">' + (owed > 0 ? 'لسه عليه' : 'اتحصّلت بالكامل') + '</span><div class="v">' + neg(fmt(owed)) + ' ج.م</div></div>' +
+      '<div class="d-box"><span class="k">حالة الفلوس</span><div class="v" style="font-size:13px">' + esc(label) + '</div></div>' +
+      '</div>' +
+      (owed > 0 ? '<button type="button" class="btn-main" data-collect="' + esc(o.id) + '" data-amount="' + owed + '" style="margin-top:10px">استلمت الفلوس (' + fmt(owed) + ' ج.م)</button>' : '');
+  }
+
+  function collectMoney(id, amount) {
+    write('addPayment', { id: id, amount: num(amount) }, 'بنسجل إن الفلوس اتحصّلت…', true);
+    setTimeout(function () {
+      load(function () {
+        var o = null;
+        ST.orders.forEach(function (x) { if (String(x.id) === String(id)) o = x; });
+        openDetail(id);
+        if (o && num(o.remaining) === 0) toast('اتسجلت: الفلوس اتحصّلت');
+        else toast('ما اتحفظتش — جرب تاني');
+      }, true);
+    }, 2800);
   }
 
   function waNumber(phone) {
@@ -240,6 +269,7 @@
       '<div class="d-box neg"><span class="k">الباقي</span><div class="v">' + neg(fmt(o.remaining)) + ' ج.م</div></div>' +
       '<div class="d-box"><span class="k">الشحن للعميل</span><div class="v">' + fmt(o.shipping) + ' ج.م</div></div>' +
       '</div>' +
+      '<div id="money-box"></div>' +
       '<div class="d-sec">حساب الربح</div>' +
       '<div class="d-grid">' +
       '<div class="d-box"><span class="k">الصافي</span><div class="v">' + fmt(c.revenue) + '</div></div>' +
@@ -257,6 +287,7 @@
 
     $('detail-body').innerHTML = html;
     $('detail').hidden = false;
+    renderMoneyBox(o);
 
     loadContact(o.id, function (d) {
       var box = document.getElementById('contact-box');
@@ -269,13 +300,18 @@
         '<div class="d-box" style="grid-column:1/-1"><span class="k">العنوان</span><div class="v" style="font-size:13px;font-weight:600">' + esc(d.address || '—') + '</div></div></div>' +
         (first ? '<a class="btn-ghost" style="text-align:center;text-decoration:none" href="tel:' + esc(first.replace(/\s/g, '')) + '">اتصال</a>' : '');
       if (!wab) return;
-      var num = waNumber(d.phone);
-      if (!num) {
+      var phones = String(d.phone || '').split('/').map(function (s) { return s.trim(); }).filter(Boolean);
+      var btns = phones.map(function (p) {
+        var n = waNumber(p);
+        if (!n) return '';
+        return '<a class="wa" style="margin-bottom:8px" href="https://wa.me/' + n + '?text=' + encodeURIComponent(waMessage(o)) + '" target="_blank" rel="noopener">واتساب العميل · ' + esc(p) + '</a>';
+      }).join('');
+      if (!btns) {
         wab.innerHTML = '<div class="wa-row"><div class="wa-note">مفيش رقم موبايل متسجل للأوردر ده في الشيت.</div></div>';
         return;
       }
-      wab.innerHTML = '<div class="wa-row"><a class="wa" href="https://wa.me/' + num + '?text=' + encodeURIComponent(waMessage(o)) + '" target="_blank" rel="noopener">واتساب العميل · ' + esc(first) + '</a>' +
-        '<div class="wa-note">الزرار ده بيفتح على واتساب العميل على الرقم ' + esc(first) + '، مش على رقمك.</div>' +
+      wab.innerHTML = '<div class="wa-row">' + btns +
+        '<div class="wa-note">كل زرار بيفتح على رقمه هو، مش على رقمك.</div>' +
         '<div class="wa-note">رقمك انت (المتجر): 01555933869</div></div>';
     });
   }
@@ -384,6 +420,8 @@
     if (order) { openDetail(order.getAttribute('data-id')); return; }
     var st = e.target.getAttribute && e.target.getAttribute('data-status');
     if (st) { writeStatus(e.target.getAttribute('data-id'), st); return; }
+    var cl = e.target.getAttribute && e.target.getAttribute('data-collect');
+    if (cl) { collectMoney(cl, e.target.getAttribute('data-amount')); return; }
     var sk = e.target.getAttribute && e.target.getAttribute('data-stock');
     if (sk) {
       var row = Number(sk), step = Number(e.target.getAttribute('data-step')), prod = null;
