@@ -3,7 +3,7 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '23/12-01';
+  var BUILD = '23/12-02';
   var KEY = '';
   var ME = 'محمد';
 
@@ -533,7 +533,7 @@
   }
   function worSummary(d) {
     var pDone = 0; PRAYERS.forEach(function (p) { if (d[p[0]]) pDone++; });
-    return pDone + '/\u0665 صلاة \u00b7 ' + num(d.quran) + ' صفحة \u00b7 ' + ((d.morning ? 1 : 0) + (d.evening ? 1 : 0)) + '/\u0662 أذكار';
+    return pDone + '/5 صلاة \u00b7 ' + num(d.quran) + ' صفحة \u00b7 ' + ((d.morning ? 1 : 0) + (d.evening ? 1 : 0)) + '/2 أذكار';
   }
   function renderWorship() {
     var k = dkey(), d = WOR.days[k] || {};
@@ -555,7 +555,7 @@
       q = num(dd.quran);
       days.push('<div class="day' + (kk === k ? ' today' : '') + (pc || q ? ' has' : '') + '">' +
         '<div class="day-d">' + dt.getDate() + '/' + (dt.getMonth() + 1) + '</div>' +
-        '<div class="day-p">' + pc + '/\u0665</div>' +
+        '<div class="day-p">' + pc + '/5</div>' +
         '<div class="day-q">' + (q ? q + ' ص' : '\u2014') + '</div></div>');
     }
     $('worship-week').innerHTML = days.join('');
@@ -716,6 +716,12 @@
       d.quran = v === '' ? '' : Math.max(0, Math.round(num(v)));
       saveWor();
       $('worship-count').textContent = worSummary(d);
+      var cells = document.querySelectorAll('#worship-week .day');
+      if (cells.length) {
+        var lastCell = cells[cells.length - 1], qEl = lastCell.querySelector('.day-q');
+        if (qEl) qEl.textContent = num(d.quran) ? num(d.quran) + ' ص' : '\u2014';
+        if (num(d.quran)) lastCell.classList.add('has');
+      }
     }
   });
 
