@@ -3,9 +3,25 @@
 
   var API = 'https://script.google.com/macros/s/AKfycbyitSq5L473lLK9J828YHpA6f1MTPtuWHHmgT-JIDuKSgRKJkowROTbcibWyBoYIfU0GQ/exec';
   var ST = { orders: [], customers: [], products: [], tasks: [], timeline: [], messages: [], team: [] };
-  var BUILD = '16/12-11';
+  var BUILD = '23/12-01';
   var KEY = '';
   var ME = 'محمد';
+
+  /* ===== تخزين على الموبايل (الطلاب والعبادة) ===== */
+  function lsGet(k, dflt) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function dkey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function uid() { return String(Date.now()) + '-' + Math.floor(Math.random() * 10000); }
+  var STU = lsGet('lawha.students.v1', { students: [], lessons: [] });
+  var WOR = lsGet('lawha.worship.v1', { days: {} });
+  if (!STU.students) STU.students = [];
+  if (!STU.lessons) STU.lessons = [];
+  if (!WOR.days) WOR.days = {};
+  function saveStu() { lsSet('lawha.students.v1', STU); }
+  function saveWor() { lsSet('lawha.worship.v1', WOR); }
 
   function $(id) { return document.getElementById(id); }
   function num(v) {
@@ -452,10 +468,104 @@
 
   }
 
-  function renderAll() { renderHome(); renderOrders(); renderCustomers(); renderProducts(); renderTasks(); renderTeam(); renderChat(); }
+  /* ===== الشغل ===== */
+  function renderWork() {
+    var moving = ST.orders.filter(function (o) { return !isDelivered(o.status); }).length;
+    var openT = ST.tasks.filter(function (t) { return String(t.status) !== 'خلصت'; }).length;
+    var openTeam = ST.team.filter(function (t) { return String(t.status) !== 'خلصت'; }).length;
+    var low = ST.products.filter(function (p) { return String(p.stock) !== '' && num(p.stock) <= num(p.min || 2); }).length;
+    var rows = [
+      { go: 'orders', t: 'الطلبات', s: moving + ' لسه ماشي · ' + ST.orders.length + ' الكل' },
+      { go: 'products', t: 'المخزون', s: ST.products.length + ' منتج' + (low ? ' · ' + low + ' قرب يخلص' : '') },
+      { go: 'customers', t: 'العملاء', s: ST.customers.length + ' عميل' },
+      { go: 'tasks', t: 'المهام', s: openT + ' مهمة مفتوحة' },
+      { go: 'team', t: 'الفريق', s: openTeam + ' شغلة مفتوحة' }
+    ];
+    $('work-list').innerHTML = rows.map(function (r) {
+      return '<button type="button" class="hub-row" data-go="' + r.go + '">' +
+        '<span class="hub-main"><span class="hub-t">' + r.t + '</span><span class="hub-s">' + esc(r.s) + '</span></span>' +
+        '<span class="hub-a">\u203a</span></button>';
+    }).join('');
+  }
+
+  /* ===== الطلاب ===== */
+  function stuOf(id) { var r = null; STU.students.forEach(function (s) { if (s.id === id) r = s; }); return r; }
+  function academyOf(l) {
+    if (l.academy) return l.academy;
+    var s = stuOf(l.student);
+    return (s && s.academy) || 'بدون أكاديمية';
+  }
+  function renderStudents() {
+    var perStudent = {}, perAcademy = {};
+    STU.students.forEach(function (s) { perStudent[s.id] = 0; });
+    STU.lessons.forEach(function (l) {
+      if (perStudent[l.student] === undefined) perStudent[l.student] = 0;
+      perStudent[l.student]++;
+      var a = academyOf(l);
+      perAcademy[a] = (perAcademy[a] || 0) + 1;
+    });
+    var acads = Object.keys(perAcademy);
+    $('academy-totals').innerHTML = acads.length ? acads.map(function (a) {
+      return '<button type="button" class="chip tally">' + esc(a) + ' <b>' + perAcademy[a] + '</b> حصة</button>';
+    }).join('') : '';
+    $('students-count').textContent = STU.students.length ? STU.students.length + ' طالب \u00b7 ' + STU.lessons.length + ' حصة' : '';
+    $('students-list').innerHTML = STU.students.length ? STU.students.map(function (s) {
+      var n = perStudent[s.id] || 0;
+      return '<div class="tx stu">' +
+        '<div class="stu-top">' +
+          '<div><div class="t">' + esc(s.name) + '</div><div class="d">' + esc(s.academy || 'بدون أكاديمية') + '</div></div>' +
+          '<div class="stu-n"><span class="n">' + n + '</span><span class="l">حصة</span></div>' +
+        '</div>' +
+        '<div class="stu-actions">' +
+          '<button type="button" class="mini" data-lesson="' + s.id + '">+ حصة النهاردة</button>' +
+          (n ? '<button type="button" class="mini ghost" data-unlesson="' + s.id + '">تراجع عن آخر حصة</button>' : '') +
+          '<button type="button" class="mini ghost" data-delstudent="' + s.id + '">شيل الطالب</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="empty">لسه مفيش طلاب. اكتب اسم أول طالب فوق.</div>';
+  }
+
+  /* ===== العبادة ===== */
+  var PRAYERS = [['fajr', 'الفجر'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
+  function dayRec(k) { if (!WOR.days[k]) WOR.days[k] = {}; return WOR.days[k]; }
+  function worToggle(field, label, on) {
+    return '<button type="button" class="tog' + (on ? ' on' : '') + '" data-wor="' + field + '">' + label + '</button>';
+  }
+  function worSummary(d) {
+    var pDone = 0; PRAYERS.forEach(function (p) { if (d[p[0]]) pDone++; });
+    return pDone + '/\u0665 صلاة \u00b7 ' + num(d.quran) + ' صفحة \u00b7 ' + ((d.morning ? 1 : 0) + (d.evening ? 1 : 0)) + '/\u0662 أذكار';
+  }
+  function renderWorship() {
+    var k = dkey(), d = WOR.days[k] || {};
+    $('worship-count').textContent = worSummary(d);
+    var html = '<h2>النهاردة</h2>';
+    html += '<div class="grid5">' + PRAYERS.map(function (p) { return worToggle(p[0], p[1], !!d[p[0]]); }).join('') + '</div>';
+    html += '<div class="grid2">' + worToggle('morning', 'أذكار الصباح', !!d.morning) + worToggle('evening', 'أذكار المساء', !!d.evening) + '</div>';
+    html += '<div class="quran-row"><span>ورد القرآن</span>' +
+      '<input id="quran-input" type="number" inputmode="numeric" min="0" step="1" value="' + (d.quran === undefined || d.quran === '' ? '' : num(d.quran)) + '" placeholder="0">' +
+      '<span>صفحة</span></div>';
+    $('worship-today').innerHTML = html;
+
+    var days = [], i, dt, kk, dd, pc, q;
+    for (i = 6; i >= 0; i--) {
+      dt = new Date(); dt.setDate(dt.getDate() - i);
+      kk = dkey(dt); dd = WOR.days[kk] || {};
+      pc = 0;
+      PRAYERS.forEach(function (p) { if (dd[p[0]]) pc++; });
+      q = num(dd.quran);
+      days.push('<div class="day' + (kk === k ? ' today' : '') + (pc || q ? ' has' : '') + '">' +
+        '<div class="day-d">' + dt.getDate() + '/' + (dt.getMonth() + 1) + '</div>' +
+        '<div class="day-p">' + pc + '/\u0665</div>' +
+        '<div class="day-q">' + (q ? q + ' ص' : '\u2014') + '</div></div>');
+    }
+    $('worship-week').innerHTML = days.join('');
+  }
+
+  function renderAll() { renderHome(); renderOrders(); renderCustomers(); renderProducts(); renderTasks(); renderTeam(); renderWork(); renderStudents(); renderWorship(); renderChat(); }
 
   /* التابات */
-  var VIEWS = ['home', 'orders', 'customers', 'products', 'tasks', 'team', 'chat'];
+  var VIEWS = ['home', 'work', 'students', 'worship', 'orders', 'customers', 'products', 'tasks', 'team', 'chat'];
+  var WORK_SUB = { orders: 1, customers: 1, products: 1, tasks: 1, team: 1 };
   function scrollChat() { window.scrollTo(0, document.body.scrollHeight); }
   var CHAT_TIMER = null;
   function stopChatTimer() { if (CHAT_TIMER) { clearInterval(CHAT_TIMER); CHAT_TIMER = null; } }
@@ -469,8 +579,9 @@
     VIEW = v;
     if (v === 'chat') startChatTimer(); else stopChatTimer();
     VIEWS.forEach(function (x) { $('view-' + x).hidden = (x !== v); });
+    var tabOn = WORK_SUB[v] ? 'work' : v;
     Array.prototype.forEach.call($('tabs').children, function (b) {
-      b.classList.toggle('on', b.getAttribute('data-view') === v);
+      b.classList.toggle('on', b.getAttribute('data-view') === tabOn);
     });
     window.scrollTo(0, 0);
     if (v === 'chat') setTimeout(scrollChat, 80);
@@ -487,8 +598,36 @@
   document.addEventListener('click', function (e) {
     var c = e.target.getAttribute && e.target.getAttribute('data-close');
     if (c) { $('sheet').hidden = true; $('detail').hidden = true; $('psheet').hidden = true; return; }
-    var go = e.target.getAttribute && e.target.getAttribute('data-go');
-    if (go) { show(go); return; }
+    var goEl = e.target.closest && e.target.closest('[data-go]');
+    if (goEl) { show(goEl.getAttribute('data-go')); return; }
+    var worEl = e.target.closest && e.target.closest('[data-wor]');
+    if (worEl) {
+      var wd = dayRec(dkey()), wf = worEl.getAttribute('data-wor');
+      wd[wf] = !wd[wf]; saveWor(); renderWorship(); return;
+    }
+    var lessEl = e.target.closest && e.target.closest('[data-lesson]');
+    if (lessEl) {
+      var lid = lessEl.getAttribute('data-lesson'), lst = stuOf(lid);
+      STU.lessons.push({ id: uid(), student: lid, academy: (lst && lst.academy) || '', date: dkey() });
+      saveStu(); renderStudents(); toast('اتسجلت حصة' + (lst ? ' لـ ' + lst.name : '')); return;
+    }
+    var unEl = e.target.closest && e.target.closest('[data-unlesson]');
+    if (unEl) {
+      var sid = unEl.getAttribute('data-unlesson'), last = -1, ii;
+      for (ii = STU.lessons.length - 1; ii >= 0; ii--) { if (STU.lessons[ii].student === sid) { last = ii; break; } }
+      if (last >= 0) { STU.lessons.splice(last, 1); saveStu(); renderStudents(); toast('اتشالت آخر حصة'); }
+      return;
+    }
+    var delEl = e.target.closest && e.target.closest('[data-delstudent]');
+    if (delEl) {
+      var did = delEl.getAttribute('data-delstudent'), ds = stuOf(did);
+      if (ds && window.confirm('أشيل ' + ds.name + ' وكل حصصه؟')) {
+        STU.students = STU.students.filter(function (x) { return x.id !== did; });
+        STU.lessons = STU.lessons.filter(function (l) { return l.student !== did; });
+        saveStu(); renderStudents(); toast('اتشال');
+      }
+      return;
+    }
     var order = e.target.closest && e.target.closest('.order');
     if (order) { openDetail(order.getAttribute('data-id')); return; }
     var st = e.target.getAttribute && e.target.getAttribute('data-status');
@@ -559,6 +698,25 @@
     if (!txt) return;
     write('addTeamTask', { task: { text: txt, who: who } });
     $('team-text').value = '';
+  });
+
+  $('student-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nm = $('student-name').value.trim(), ac = $('student-academy').value.trim();
+    if (!nm) return;
+    STU.students.push({ id: uid(), name: nm, academy: ac });
+    saveStu(); renderStudents();
+    $('student-name').value = ''; $('student-name').focus();
+    toast('اتضاف ' + nm);
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'quran-input') {
+      var v = e.target.value.trim(), d = dayRec(dkey());
+      d.quran = v === '' ? '' : Math.max(0, Math.round(num(v)));
+      saveWor();
+      $('worship-count').textContent = worSummary(d);
+    }
   });
 
   $('chat-form').addEventListener('submit', function (e) {

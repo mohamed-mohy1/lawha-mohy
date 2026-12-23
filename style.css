@@ -384,3 +384,37 @@ main{max-width:640px;margin:0 auto;padding:0 var(--pad) 10px}
 .order{padding-top:18px}
 .tabs button{padding:10px 0 9px;font-size:10px}
 .sub2{margin-top:7px;font-size:11.5px;color:var(--muted);padding-inline-start:12px}
+
+/* ===== الشغل والطلاب والعبادة ===== */
+.back{background:none;border:0;color:var(--gold);font-size:12.5px;font-weight:700;padding:0 0 8px;cursor:pointer;letter-spacing:.04em}
+.hub-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line-soft);padding:16px 0;cursor:pointer;color:inherit}
+.hub-main{flex:1;display:flex;flex-direction:column;gap:3px}
+.hub-t{font-size:17px;font-weight:700;color:var(--ink)}
+.hub-s{font-size:12px;color:var(--muted)}
+.hub-a{color:var(--gold);font-size:20px;line-height:1;opacity:.75}
+.chips.tallies{flex-wrap:wrap;gap:10px 18px;padding:14px 0 2px}
+.chip.tally{color:var(--gold-hi)}
+.chip.tally b{font-size:14px}
+.stu{padding:15px 0}
+.stu-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stu-n{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.stu-n .n{font-size:23px;font-weight:800;color:var(--gold)}
+.stu-n .l{font-size:10px;color:var(--muted);letter-spacing:.06em}
+.stu-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.mini{background:rgba(216,180,106,.13);border:1px solid var(--line);color:var(--gold-hi);font-size:12px;font-weight:700;padding:8px 12px;border-radius:4px;cursor:pointer}
+.mini.ghost{background:transparent;color:var(--muted);border-color:var(--line-soft)}
+.mini:active{transform:translateY(1px)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0}
+.tog{background:rgba(255,255,255,.03);border:1px solid var(--line-soft);color:var(--muted);font-size:12.5px;font-weight:700;padding:11px 4px;border-radius:4px;cursor:pointer}
+.tog.on{background:linear-gradient(180deg,rgba(242,221,169,.18),rgba(216,180,106,.12));border-color:var(--line);color:var(--gold-hi)}
+.quran-row{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:var(--muted)}
+.quran-row input{width:74px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font-family:inherit;font-size:17px;font-weight:700;padding:6px 4px;text-align:center}
+.quran-row input:focus{outline:0;border-bottom-color:var(--gold)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding-top:10px}
+.day{border:1px solid var(--line-soft);border-radius:4px;padding:8px 2px;text-align:center}
+.day.has{border-color:var(--line);background:rgba(216,180,106,.05)}
+.day.today{border-color:var(--gold)}
+.day-d{font-size:10px;color:var(--muted)}
+.day-p{font-size:13px;font-weight:700;color:var(--ink)}
+.day-q{font-size:10px;color:var(--muted)}
